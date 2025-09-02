@@ -1,38 +1,76 @@
-import { role } from 'src/common/interfaces/users/user.role.interface';
-import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
+import { Role } from 'src/common/enums/user.role.enum';
+import { ProjectMember } from 'src/projects/entities/project-member.entity';
+import { Project } from 'src/projects/entities/project.entity';
+import { Subtask } from 'src/subtasks/entities/subtask.entity';
 
-@Entity()
+import { Task } from 'src/tasks/entities/task.entity';
+import { Worklog } from 'src/worklogs/entities/worklog.entity';
+import {
+  Column,
+  Entity,
+  JoinColumn,
+  ManyToOne,
+  OneToMany,
+  PrimaryGeneratedColumn,
+} from 'typeorm';
+
+@Entity({ name: 'user' })
 export class User {
   @PrimaryGeneratedColumn('uuid')
-  _id: string;
+  user_id: string;
 
-  @Column()
+  @Column({ length: 80 })
   first_name: string;
 
-  @Column()
+  @Column({ length: 80 })
   last_name: string;
 
   @Column({ select: false })
   password: string;
 
-  @Column()
-  country_code: string;
+  // Store combined phone in E.164 (e.g., +9779812345678)
+  @Column({ name: 'phone', length: 20, unique: true })
+  phone: string;
 
-  @Column()
-  phone_number: number;
-
-  @Column()
+  @Column({ length: 120 })
   designation: string;
 
-  @Column()
-  avatar_url: string;
+  @Column({ type: 'text', nullable: true })
+  avatar: string | null;
 
-  @Column()
-  department_name: string;
+  @Column({ type: 'varchar', length: 120, nullable: true })
+  department_name?: string;
 
-  @Column()
-  user_role: role;
+  @Column({
+    type: 'enum',
+    enum: Role,
+    enumName: 'user_role_enum',
+    default: Role.USER,
+  })
+  user_role: Role;
 
-  @Column({ nullable: true })
-  created_by: string;
+  @ManyToOne(() => User, { nullable: true })
+  @JoinColumn({ name: 'created_by' })
+  created_by?: User | null;
+
+  @OneToMany(() => Project, (p) => p.owner)
+  owned_projects?: Project[];
+
+  @OneToMany(() => ProjectMember, (pm) => pm.user)
+  project_memberships?: ProjectMember[];
+
+  @OneToMany(() => Task, (t) => t.owner)
+  owned_tasks?: Task[];
+
+  @OneToMany(() => Task, (t) => t.assignee)
+  assigned_tasks?: Task[];
+
+  @OneToMany(() => Subtask, (s) => s.reporter)
+  reported_subtasks?: Subtask[];
+
+  @OneToMany(() => Subtask, (s) => s.assignee)
+  assigned_subtasks?: Subtask[];
+
+  @OneToMany(() => Worklog, (w) => w.user)
+  worklogs?: Worklog[];
 }
