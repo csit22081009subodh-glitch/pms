@@ -6,6 +6,7 @@ import { ProjectsModule } from './projects/projects.module';
 import { TasksModule } from './tasks/tasks.module';
 import { SubtasksModule } from './subtasks/subtasks.module';
 import { WorklogsModule } from './worklogs/worklogs.module';
+import { AuthModule } from './auth/auth.module';
 
 // Your config files are default exports (from the Joi file you showed)
 
@@ -32,6 +33,7 @@ import { WorklogsModule } from './worklogs/worklogs.module';
     TasksModule,
     SubtasksModule,
     WorklogsModule,
+    AuthModule,
   ],
 })
 export class AppModule {}
