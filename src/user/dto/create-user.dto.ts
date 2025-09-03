@@ -1,6 +1,8 @@
 import { ApiProperty } from '@nestjs/swagger';
 import {
+  IsEmail,
   IsNotEmpty,
+  IsOptional,
   IsString,
   IsStrongPassword,
   Matches,
@@ -24,28 +26,26 @@ export class CreateUserDto {
   @MaxLength(16)
   last_name: string;
 
-  @ApiProperty({ example: 'StrongP@ss123' })
+  @ApiProperty({ example: 'valid_email@gmail.com' })
+  @IsEmail()
+  @MaxLength(255)
   @IsNotEmpty()
-  @IsStrongPassword()
-  password: string;
+  email: string;
 
-  @ApiProperty({ example: '+977', description: 'Country code in +CCC format' })
-  @IsNotEmpty()
-  @Matches(/^\+\d{1,3}$/, {
-    message: 'Country code must be valid (e.g. +977)',
-  })
-  readonly countryCode: string;
+  @IsStrongPassword()
+  password: string = 'defaultPassword@123';
 
   @ApiProperty({
-    example: '9812345678',
-    description: 'Local phone number without country code',
+    example: '+9779812345678',
+    description:
+      'Full phone number including country code (e.g. +9779812345678)',
   })
-  @IsString()
   @IsNotEmpty()
-  @Matches(/^\d{6,12}$/, {
-    message: 'Phone number must be 6 to 12 digits',
+  @Matches(/^\+\d{7,15}$/, {
+    message:
+      'Phone number must include country code and be 7 to 15 digits long (e.g. +9779812345678)',
   })
-  phone: string;
+  phoneNumber: string;
 
   @ApiProperty({ example: 'Associate' })
   @IsString()
@@ -58,6 +58,6 @@ export class CreateUserDto {
   department_name: string;
 
   @ApiProperty({ description: 'User role' })
-  @IsNotEmpty()
+  @IsOptional()
   user_role: Role;
 }
