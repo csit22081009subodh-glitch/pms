@@ -25,6 +25,12 @@ export class User {
   @Column({ length: 80 })
   last_name: string;
 
+  @Column({ unique: true })
+  email: string;
+
+  @Column()
+  isDefaultPassword: boolean;
+
   @Column({ select: false })
   password: string;
 
