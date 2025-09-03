@@ -7,7 +7,7 @@ import {
   MaxLength,
   MinLength,
 } from 'class-validator';
-import { role } from 'src/common/interfaces/users/user.role.interface';
+import { Role } from 'src/common/enums/user.role.enum';
 
 export class CreateUserDto {
   @ApiProperty()
@@ -59,5 +59,5 @@ export class CreateUserDto {
 
   @ApiProperty({ description: 'User role' })
   @IsNotEmpty()
-  user_role: role;
+  user_role: Role;
 }
