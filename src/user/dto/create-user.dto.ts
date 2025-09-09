@@ -1,8 +1,9 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  IsEmail,
   IsNotEmpty,
+  IsOptional,
   IsString,
-  IsStrongPassword,
   Matches,
   MaxLength,
   MinLength,
@@ -10,54 +11,63 @@ import {
 import { Role } from 'src/common/enums/user.role.enum';
 
 export class CreateUserDto {
-  @ApiProperty()
+  @ApiProperty({
+    description: 'First name of the user',
+    minLength: 3,
+    maxLength: 16,
+  })
   @IsString()
   @IsNotEmpty()
   @MinLength(3)
   @MaxLength(16)
   first_name: string;
 
-  @ApiProperty()
+  @ApiProperty({
+    description: 'Last name of the user',
+    minLength: 3,
+    maxLength: 16,
+  })
   @IsString()
   @IsNotEmpty()
   @MinLength(3)
   @MaxLength(16)
   last_name: string;
 
-  @ApiProperty({ example: 'StrongP@ss123' })
-  @IsNotEmpty()
-  @IsStrongPassword()
-  password: string;
-
-  @ApiProperty({ example: '+977', description: 'Country code in +CCC format' })
-  @IsNotEmpty()
-  @Matches(/^\+\d{1,3}$/, {
-    message: 'Country code must be valid (e.g. +977)',
+  @ApiProperty({
+    example: 'user@example.com',
+    description: 'Unique email of the user',
   })
-  readonly countryCode: string;
+  @IsEmail()
+  @IsNotEmpty()
+  @MaxLength(255)
+  email: string;
 
   @ApiProperty({
-    example: '9812345678',
-    description: 'Local phone number without country code',
+    example: '+9779812345678',
+    description:
+      'Full phone number including country code (e.g. +9779812345678)',
   })
-  @IsString()
   @IsNotEmpty()
-  @Matches(/^\d{6,12}$/, {
-    message: 'Phone number must be 6 to 12 digits',
+  @Matches(/^\+\d{7,15}$/, {
+    message:
+      'Phone number must include country code and be 7 to 15 digits long (e.g. +9779812345678)',
   })
   phone: string;
 
-  @ApiProperty({ example: 'Associate' })
+  @ApiProperty({ example: 'Associate', description: 'Designation of the user' })
   @IsString()
   @IsNotEmpty()
   designation: string;
 
-  @ApiProperty({ example: 'IT Department' })
+  @ApiPropertyOptional({
+    example: 'IT Department',
+    description: 'Department of the user',
+  })
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  department_name: string;
+  department_name?: string;
 
-  @ApiProperty({ description: 'User role' })
-  @IsNotEmpty()
-  user_role: Role;
+  @ApiPropertyOptional({ description: 'Role of the user', enum: Role })
+  @IsOptional()
+  user_role?: Role;
 }

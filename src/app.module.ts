@@ -6,13 +6,16 @@ import { ProjectsModule } from './projects/projects.module';
 import { TasksModule } from './tasks/tasks.module';
 import { SubtasksModule } from './subtasks/subtasks.module';
 import { WorklogsModule } from './worklogs/worklogs.module';
-
-// Your config files are default exports (from the Joi file you showed)
+import { AuthModule } from './auth/auth.module';
+import { JwtModule } from '@nestjs/jwt';
+import { MailerModule } from '@nestjs-modules/mailer';
+import { HandlebarsAdapter } from '@nestjs-modules/mailer/dist/adapters/handlebars.adapter';
+import { join } from 'path';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
-      isGlobal: true, // <== makes ConfigService available everywhere
+      isGlobal: true,
     }),
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
@@ -24,14 +27,41 @@ import { WorklogsModule } from './worklogs/worklogs.module';
         username: cfg.get<string>('DATABASE_USER'),
         password: cfg.get<string>('DATABASE_PASSWORD'),
         autoLoadEntities: true,
-        synchronize: true, // dev only; use migrations in prod
+        synchronize: false,
       }),
     }),
+
+    //MailerModule
+    MailerModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (cfg: ConfigService) => ({
+        transport: {
+          host: cfg.get<string>('SMTP_HOST'),
+          port: cfg.get<number>('SMTP_PORT'),
+          secure: cfg.get<boolean>('SMTP_SECURE') == true, // true for 465, false for 587
+          auth: {
+            user: cfg.get<string>('SMTP_USER'),
+            pass: cfg.get<string>('SMTP_PASS'),
+          },
+        },
+        defaults: {
+          from: '"No Reply" <noreply@yourdomain.com>',
+        },
+        template: {
+          dir: join(__dirname, 'templates'), // path to email templates
+          adapter: new HandlebarsAdapter(),
+          options: { strict: true },
+        },
+      }),
+    }),
+
     UserModule,
     ProjectsModule,
     TasksModule,
     SubtasksModule,
     WorklogsModule,
+    JwtModule,
+    AuthModule,
   ],
 })
 export class AppModule {}
