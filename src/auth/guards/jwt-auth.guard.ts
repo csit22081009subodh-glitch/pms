@@ -15,6 +15,6 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
     if (err || !user) {
       throw err || new UnauthorizedException('Invalid or missing token');
     }
-    return user; // user is attached by JwtStrategy
+    return user;
   }
 }
