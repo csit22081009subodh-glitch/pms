@@ -6,6 +6,7 @@ export class LoginDto {
   @IsNotEmpty()
   @IsEmail()
   email: string;
+
   @ApiProperty()
   @IsStrongPassword()
   password: string = 'defaultPassword@123';
