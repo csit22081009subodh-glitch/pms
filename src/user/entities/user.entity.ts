@@ -1,8 +1,8 @@
+import { Exclude } from 'class-transformer';
 import { Role } from 'src/common/enums/user.role.enum';
 import { ProjectMember } from 'src/projects/entities/project-member.entity';
 import { Project } from 'src/projects/entities/project.entity';
 import { Subtask } from 'src/subtasks/entities/subtask.entity';
-
 import { Task } from 'src/tasks/entities/task.entity';
 import { Worklog } from 'src/worklogs/entities/worklog.entity';
 import {
@@ -19,26 +19,23 @@ export class User {
   @PrimaryGeneratedColumn('uuid')
   user_id: string;
 
-  @Column({ length: 80 })
+  @Column({ type: 'varchar', length: 80 })
   first_name: string;
 
-  @Column({ length: 80 })
+  @Column({ type: 'varchar', length: 80 })
   last_name: string;
 
-  @Column({ unique: true })
+  @Column({ type: 'varchar', unique: true })
   email: string;
 
-  @Column()
-  isDefaultPassword: boolean;
+  @Column({ type: 'varchar', length: 255, select: false, nullable: true })
+  @Exclude()
+  password?: string | null; // nullable until user sets password
 
-  @Column({ select: false })
-  password: string;
-
-  // Store combined phone in E.164 (e.g., +9779812345678)
-  @Column({ name: 'phone', length: 20, unique: true })
+  @Column({ type: 'varchar', length: 20, unique: true })
   phone: string;
 
-  @Column({ length: 120 })
+  @Column({ type: 'varchar', length: 120 })
   designation: string;
 
   @Column({ type: 'text', nullable: true })
@@ -59,6 +56,17 @@ export class User {
   @JoinColumn({ name: 'created_by' })
   created_by?: User | null;
 
+  // Fields for invite / password creation flow
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  passwordResetToken?: string | null;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  passwordResetExpires?: Date | null;
+
+  @Column({ type: 'boolean', default: false })
+  isActive: boolean;
+
+  // Relations
   @OneToMany(() => Project, (p) => p.owner)
   owned_projects?: Project[];
 

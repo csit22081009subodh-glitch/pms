@@ -1,10 +1,9 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsEmail,
   IsNotEmpty,
   IsOptional,
   IsString,
-  IsStrongPassword,
   Matches,
   MaxLength,
   MinLength,
@@ -12,28 +11,36 @@ import {
 import { Role } from 'src/common/enums/user.role.enum';
 
 export class CreateUserDto {
-  @ApiProperty()
+  @ApiProperty({
+    description: 'First name of the user',
+    minLength: 3,
+    maxLength: 16,
+  })
   @IsString()
   @IsNotEmpty()
   @MinLength(3)
   @MaxLength(16)
   first_name: string;
 
-  @ApiProperty()
+  @ApiProperty({
+    description: 'Last name of the user',
+    minLength: 3,
+    maxLength: 16,
+  })
   @IsString()
   @IsNotEmpty()
   @MinLength(3)
   @MaxLength(16)
   last_name: string;
 
-  @ApiProperty({ example: 'valid_email@gmail.com' })
+  @ApiProperty({
+    example: 'user@example.com',
+    description: 'Unique email of the user',
+  })
   @IsEmail()
-  @MaxLength(255)
   @IsNotEmpty()
+  @MaxLength(255)
   email: string;
-
-  @IsStrongPassword()
-  password: string = 'defaultPassword@123';
 
   @ApiProperty({
     example: '+9779812345678',
@@ -45,19 +52,22 @@ export class CreateUserDto {
     message:
       'Phone number must include country code and be 7 to 15 digits long (e.g. +9779812345678)',
   })
-  phoneNumber: string;
+  phone: string;
 
-  @ApiProperty({ example: 'Associate' })
+  @ApiProperty({ example: 'Associate', description: 'Designation of the user' })
   @IsString()
   @IsNotEmpty()
   designation: string;
 
-  @ApiProperty({ example: 'IT Department' })
-  @IsString()
-  @IsNotEmpty()
-  department_name: string;
-
-  @ApiProperty({ description: 'User role' })
+  @ApiPropertyOptional({
+    example: 'IT Department',
+    description: 'Department of the user',
+  })
   @IsOptional()
-  user_role: Role;
+  @IsString()
+  department_name?: string;
+
+  @ApiPropertyOptional({ description: 'Role of the user', enum: Role })
+  @IsOptional()
+  user_role?: Role;
 }

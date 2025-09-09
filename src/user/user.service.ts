@@ -17,7 +17,10 @@ export class UserService {
   }
 
   async findByEmail(email: string): Promise<User | null> {
-    return this.userRepository.findOne({ where: { email } });
+    return this.userRepository.findOne({
+      where: { email },
+      select: ['user_id', 'email', 'password', 'user_role', 'isActive'], // include password!
+    });
   }
 
   findAll() {
@@ -32,6 +35,12 @@ export class UserService {
 
     Object.assign(user, updateData); // merge new data
     return this.userRepository.save(user);
+  }
+
+  async findByPasswordResetToken(token: string) {
+    return this.userRepository.findOne({
+      where: { passwordResetToken: token },
+    });
   }
 
   remove(id: number) {
