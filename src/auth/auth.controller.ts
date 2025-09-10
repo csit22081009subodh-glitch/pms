@@ -1,15 +1,15 @@
-import { Controller, Post, Body, UseGuards } from '@nestjs/common';
-import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
+import { Body, Controller, Post, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { Role } from 'src/common/enums/user.role.enum';
+import { CreateUserDto } from 'src/user/dto/create-user.dto';
+import { UpdateUserDto } from 'src/user/dto/update-user.dto';
+import { User } from 'src/user/entities/user.entity';
 import { AuthService } from './auth.service';
+import { GetUser } from './decorators/getuser.decorator';
+import { Roles } from './decorators/roles.decorators';
+import { LoginDto } from './dto/login-dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { RolesGuard } from './guards/roles.guard';
-import { Role } from 'src/common/enums/user.role.enum';
-import { Roles } from './decorators/roles.decorators';
-import { User } from 'src/user/entities/user.entity';
-import { CreateUserDto } from 'src/user/dto/create-user.dto';
-import { LoginDto } from './dto/login-dto';
-import { GetUser } from './decorators/getuser.decorator';
-import { UpdateUserDto } from 'src/user/dto/update-user.dto';
 
 @ApiTags('Auth')
 @Controller('auth')
