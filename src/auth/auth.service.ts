@@ -1,20 +1,20 @@
+import { MailerService } from '@nestjs-modules/mailer';
 import {
-  Injectable,
   BadRequestException,
   ForbiddenException,
+  Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { randomBytes } from 'crypto';
-import { JwtService } from '@nestjs/jwt';
-import { MailerService } from '@nestjs-modules/mailer';
 
-import { UserService } from 'src/user/user.service';
 import { Role } from 'src/common/enums/user.role.enum';
 import { CreateUserDto } from 'src/user/dto/create-user.dto';
-import { LoginDto } from './dto/login-dto';
-import { User } from 'src/user/entities/user.entity';
 import { UpdateUserDto } from 'src/user/dto/update-user.dto';
+import { User } from 'src/user/entities/user.entity';
+import { UserService } from 'src/user/user.service';
+import { LoginDto } from './dto/login-dto';
 
 @Injectable()
 export class AuthService {
@@ -25,16 +25,13 @@ export class AuthService {
   ) {}
 
   async registerUserByAdmin(admin: User, createUserDto: CreateUserDto) {
-    // Check if email exists
     const existing = await this.userService.findByEmail(createUserDto.email);
     if (existing) throw new BadRequestException('Email already registered');
 
-    // Generate token & expiry
     const token = randomBytes(32).toString('hex');
     const expires = new Date();
     expires.setHours(expires.getHours() + 1);
 
-    // Create user
     const user = await this.userService.create({
       ...createUserDto,
       password: null,
@@ -45,7 +42,6 @@ export class AuthService {
       user_role: createUserDto.user_role || Role.USER,
     });
 
-    // Send invite email
     await this.sendInviteEmail(user.email, token);
 
     return { message: 'User registered and invite email sent' };
