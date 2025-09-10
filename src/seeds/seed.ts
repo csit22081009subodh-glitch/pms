@@ -1,9 +1,8 @@
-import { DataSource } from 'typeorm';
 import * as bcrypt from 'bcrypt';
 
-import { Role } from '../common/enums/user.role.enum';
-import { User } from 'src/user/entities/user.entity';
 import dataSource from 'src/database/data-source'; // your TypeORM data source
+import { User } from 'src/user/entities/user.entity';
+import { Role } from '../common/enums/user.role.enum';
 async function seedUsers() {
   const hashedPassword = await bcrypt.hash('Admin@123', 10);
 
