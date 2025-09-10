@@ -1,9 +1,14 @@
 import {
   Column,
+  CreateDateColumn,
+  DeleteDateColumn,
   Entity,
+  Index,
+  JoinColumn,
   ManyToOne,
   OneToMany,
   PrimaryGeneratedColumn,
+  UpdateDateColumn,
 } from 'typeorm';
 
 import { ProjectStatus } from 'src/common/enums/project.status.enum';
@@ -12,15 +17,16 @@ import { User } from 'src/user/entities/user.entity';
 import { ProjectMember } from './project-member.entity';
 
 @Entity({ name: 'projects' })
+@Index(['title'])
 export class Project {
   @PrimaryGeneratedColumn('uuid')
   project_id: string;
 
-  @Column()
+  @Column({ type: 'varchar', length: 255 })
   title: string;
 
   @Column({ type: 'text', nullable: true })
-  description: string;
+  description: string | null;
 
   @Column({ type: 'date', nullable: true })
   start_date: Date | null;
@@ -28,23 +34,41 @@ export class Project {
   @Column({ type: 'date', nullable: true })
   end_date: Date | null;
 
-  @Column({ type: 'simple-array', nullable: true })
-  project_roles: string[] | null;
+  @Column({ type: 'text', array: true, default: () => "'{}'" })
+  project_roles: string[];
 
   @Column({
-    type: 'enum',
-    enum: ProjectStatus,
+    type: 'varchar',
+    length: 30,
     default: ProjectStatus.ON_PROGRESS,
   })
   project_status: ProjectStatus;
 
-  // projects.user_id - user.user_id (owner/creator of project)
-  @ManyToOne(() => User, (u) => u.owned_projects, { nullable: true })
-  owner?: User;
+  @Index()
+  @Column({ type: 'uuid', name: 'ownerUserId', nullable: false })
+  ownerUserId: string;
+
+  @ManyToOne(() => User, (u) => u.owned_projects, {
+    nullable: false,
+    onDelete: 'RESTRICT',
+    onUpdate: 'CASCADE',
+  })
+  @JoinColumn({ name: 'ownerUserId', referencedColumnName: 'user_id' })
+  owner: User;
 
   @OneToMany(() => ProjectMember, (pm) => pm.project)
-  members?: ProjectMember[];
+  members: ProjectMember[];
 
   @OneToMany(() => Task, (t) => t.project)
-  tasks?: Task[];
+  tasks: Task[];
+
+  @CreateDateColumn({ type: 'timestamptz' })
+  created_at: Date;
+
+  @UpdateDateColumn({ type: 'timestamptz' })
+  updated_at: Date;
+
+  // Soft delete flag: NEVER hard delete projects in normal flow
+  @DeleteDateColumn({ type: 'timestamptz', nullable: true })
+  deleted_at: Date | null;
 }
