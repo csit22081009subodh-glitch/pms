@@ -14,8 +14,8 @@ import { GetUser } from 'src/auth/decorators/getuser.decorator';
 import { Roles } from 'src/auth/decorators/roles.decorators';
 import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
 import { RolesGuard } from 'src/auth/guards/roles.guard';
-import { Role } from 'src/common/enums/user.role.enum';
 
+import { Role } from 'src/common/enums/user.role.enum';
 import { CreateProjectDto } from './dto/create-project.dto';
 import { UpdateProjectDto } from './dto/update-project.dto';
 import { ProjectsService } from './projects.service';
