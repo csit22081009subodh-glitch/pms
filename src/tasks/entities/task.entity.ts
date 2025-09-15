@@ -1,3 +1,4 @@
+// src/tasks/entities/task.entity.ts
 import { TaskPriority } from 'src/common/enums/task.priority.enum';
 import { TaskStatus } from 'src/common/enums/task.status.enum';
 import { Project } from 'src/projects/entities/project.entity';
@@ -6,35 +7,51 @@ import { User } from 'src/user/entities/user.entity';
 import { Worklog } from 'src/worklogs/entities/worklog.entity';
 import {
   Column,
+  CreateDateColumn,
+  DeleteDateColumn,
   Entity,
+  Index,
   JoinColumn,
   ManyToOne,
   OneToMany,
   PrimaryGeneratedColumn,
+  UpdateDateColumn,
 } from 'typeorm';
 
 @Entity({ name: 'tasks' })
+@Index(['title'])
 export class Task {
   @PrimaryGeneratedColumn('uuid')
   task_id: string;
 
-  // project_id (fk)
+  @Column({ length: 255 })
+  title: string;
+
+  @Column({ type: 'text', nullable: true })
+  description?: string | null;
+
+  // relation to Project (project.project_id)
   @ManyToOne(() => Project, (p) => p.tasks, {
-    nullable: false,
-    onDelete: 'CASCADE',
+    nullable: true,
+    onDelete: 'SET NULL',
   })
-  @JoinColumn({ name: 'project_id' })
-  project: Project;
+  @JoinColumn({ name: 'project_id', referencedColumnName: 'project_id' })
+  project?: Project | null;
 
-  // owner_id (fk) (user)
-  @ManyToOne(() => User, (u) => u.owned_tasks, { nullable: false })
-  @JoinColumn({ name: 'owner_id' })
-  owner: User;
-
-  // assignee_id (fk) (user)
-  @ManyToOne(() => User, (u) => u.assigned_tasks, { nullable: true })
-  @JoinColumn({ name: 'assignee_id' })
+  // relation to User (assignee) (user.user_id) -> assigned_to_id
+  @ManyToOne(() => User, (u) => u.assigned_tasks, {
+    nullable: true,
+    onDelete: 'SET NULL',
+  })
+  @JoinColumn({ name: 'assigned_to_id', referencedColumnName: 'user_id' })
   assignee?: User | null;
+
+  @ManyToOne(() => User, (u) => u.owned_tasks, {
+    nullable: true,
+    onDelete: 'SET NULL',
+  })
+  @JoinColumn({ name: 'created_by', referencedColumnName: 'user_id' })
+  owner?: User | null;
 
   @Column({ type: 'enum', enum: TaskPriority, default: TaskPriority.MEDIUM })
   priority: TaskPriority;
@@ -42,14 +59,14 @@ export class Task {
   @Column({ type: 'enum', enum: TaskStatus, default: TaskStatus.ON_PROGRESS })
   status: TaskStatus;
 
-  @Column({ type: 'date', nullable: true })
-  start_date: Date | null;
+  @Column({ type: 'timestamptz', nullable: true })
+  start_date?: Date | null;
 
-  @Column({ type: 'date', nullable: true })
-  due_date: Date | null;
+  @Column({ type: 'timestamptz', nullable: true })
+  due_date?: Date | null;
 
   @Column({ type: 'int', nullable: true })
-  estimate_minutes: number | null;
+  estimate_minutes?: number | null;
 
   @Column({ type: 'int', default: 0 })
   order_index: number;
@@ -59,4 +76,13 @@ export class Task {
 
   @OneToMany(() => Worklog, (w) => w.task)
   worklogs?: Worklog[];
+
+  @CreateDateColumn({ type: 'timestamptz' })
+  created_at: Date;
+
+  @UpdateDateColumn({ type: 'timestamptz' })
+  updated_at: Date;
+
+  @DeleteDateColumn({ type: 'timestamptz', nullable: true })
+  deleted_at?: Date | null;
 }
