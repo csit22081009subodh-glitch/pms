@@ -1,34 +1,135 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
-import { TasksService } from './tasks.service';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { GetUser } from 'src/auth/decorators/getuser.decorator';
+import { Roles } from 'src/auth/decorators/roles.decorators';
+import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
+import { Role } from 'src/common/enums/user.role.enum';
+import { AssignTaskDto } from './dto/assign-task.dto';
+import { ChangeStatusDto } from './dto/change-status.dto';
 import { CreateTaskDto } from './dto/create-task.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
+import { TasksService } from './tasks.service';
 
+type JwtUser = {
+  user_id: string;
+  role: Role;
+};
+
+@ApiTags('tasks')
+@ApiBearerAuth()
+@UseGuards(JwtAuthGuard)
 @Controller('tasks')
 export class TasksController {
   constructor(private readonly tasksService: TasksService) {}
 
+  // Create task (ADMIN only)
   @Post()
-  create(@Body() createTaskDto: CreateTaskDto) {
-    return this.tasksService.create(createTaskDto);
+  // @Roles(Role.ADMIN)
+  async create(@Body() dto: CreateTaskDto, @GetUser() user: JwtUser) {
+    console.log('Controller ma aayo');
+    return this.tasksService.create(dto, user.user_id);
   }
 
-  @Get()
-  findAll() {
-    return this.tasksService.findAll();
+  // List tasks by project
+  @Get('project/:projectId')
+  findByProject(@Param('projectId', new ParseUUIDPipe()) projectId: string) {
+    return this.tasksService.findAllByProject(projectId);
   }
 
-  @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.tasksService.findOne(+id);
+  // Project board stats
+  @Get('project/:projectId/stats')
+  projectStats(@Param('projectId', new ParseUUIDPipe()) projectId: string) {
+    return this.tasksService.getProjectBoardStats(projectId);
   }
 
-  @Patch(':id')
-  update(@Param('id') id: string, @Body() updateTaskDto: UpdateTaskDto) {
-    return this.tasksService.update(+id, updateTaskDto);
+  // Deleted tasks for a project (ADMIN)
+  @Roles(Role.ADMIN)
+  @Get('project/:projectId/trash')
+  findDeletedByProject(
+    @Param('projectId', new ParseUUIDPipe()) projectId: string,
+  ) {
+    return this.tasksService.findDeletedByProject(projectId);
   }
 
-  @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.tasksService.remove(+id);
+  // Tasks assigned to current user
+  @Get('my')
+  findMyTasks(@GetUser() user: JwtUser) {
+    return this.tasksService.findAllByUser(user.user_id);
+  }
+
+  // Task time spent
+  @Get(':taskId/time-spent')
+  timeSpent(@Param('taskId', new ParseUUIDPipe()) taskId: string) {
+    return this.tasksService.getTimeSpentForTask(taskId);
+  }
+
+  // Get single task
+  @Get(':taskId')
+  findOne(@Param('taskId', new ParseUUIDPipe()) taskId: string) {
+    return this.tasksService.findOne(taskId);
+  }
+
+  // Update task (ADMIN)
+  @Roles(Role.ADMIN)
+  @Patch(':taskId')
+  update(
+    @Param('taskId', new ParseUUIDPipe()) taskId: string,
+    @Body() dto: UpdateTaskDto,
+  ) {
+    return this.tasksService.update(taskId, dto);
+  }
+
+  // Assign task (ADMIN)
+  @Roles(Role.ADMIN)
+  @Patch(':taskId/assign')
+  assign(
+    @Param('taskId', new ParseUUIDPipe()) taskId: string,
+    @Body() dto: AssignTaskDto,
+  ) {
+    return this.tasksService.assign(taskId, dto);
+  }
+
+  // Change status (allowed for assigned user or admin)
+  @Patch(':taskId/status')
+  changeStatus(
+    @Param('taskId', new ParseUUIDPipe()) taskId: string,
+    @Body() dto: ChangeStatusDto,
+    @GetUser() user: JwtUser,
+  ) {
+    // wrap single role in array for service
+    return this.tasksService.changeStatus(taskId, dto, user.user_id, [
+      user.role,
+    ]);
+  }
+
+  // Soft delete (ADMIN)
+  @Roles(Role.ADMIN)
+  @Delete(':taskId')
+  softDelete(@Param('taskId', new ParseUUIDPipe()) taskId: string) {
+    return this.tasksService.remove(taskId);
+  }
+
+  // Restore (ADMIN)
+  @Roles(Role.ADMIN)
+  @Patch(':taskId/restore')
+  restore(@Param('taskId', new ParseUUIDPipe()) taskId: string) {
+    return this.tasksService.restore(taskId);
+  }
+
+  // Hard delete (ADMIN)
+  @Roles(Role.ADMIN)
+  @Delete(':taskId/hard')
+  hardDelete(@Param('taskId', new ParseUUIDPipe()) taskId: string) {
+    return this.tasksService.hardRemove(taskId);
   }
 }

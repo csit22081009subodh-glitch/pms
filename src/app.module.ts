@@ -1,16 +1,16 @@
-import { Module } from '@nestjs/common';
-import { ConfigModule, ConfigService } from '@nestjs/config';
-import { TypeOrmModule } from '@nestjs/typeorm';
-import { UserModule } from './user/user.module';
-import { ProjectsModule } from './projects/projects.module';
-import { TasksModule } from './tasks/tasks.module';
-import { SubtasksModule } from './subtasks/subtasks.module';
-import { WorklogsModule } from './worklogs/worklogs.module';
-import { AuthModule } from './auth/auth.module';
-import { JwtModule } from '@nestjs/jwt';
 import { MailerModule } from '@nestjs-modules/mailer';
 import { HandlebarsAdapter } from '@nestjs-modules/mailer/dist/adapters/handlebars.adapter';
+import { Module } from '@nestjs/common';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { JwtModule } from '@nestjs/jwt';
+import { TypeOrmModule } from '@nestjs/typeorm';
 import { join } from 'path';
+import { AuthModule } from './auth/auth.module';
+import { ProjectsModule } from './projects/projects.module';
+import { SubtasksModule } from './subtasks/subtasks.module';
+import { TasksModule } from './tasks/tasks.module';
+import { UserModule } from './user/user.module';
+import { WorklogsModule } from './worklogs/worklogs.module';
 
 @Module({
   imports: [
@@ -38,7 +38,7 @@ import { join } from 'path';
         transport: {
           host: cfg.get<string>('SMTP_HOST'),
           port: cfg.get<number>('SMTP_PORT'),
-          secure: cfg.get<boolean>('SMTP_SECURE') == true, // true for 465, false for 587
+          secure: cfg.get<boolean>('SMTP_SECURE') == false, // true for 465, false for 587
           auth: {
             user: cfg.get<string>('SMTP_USER'),
             pass: cfg.get<string>('SMTP_PASS'),
