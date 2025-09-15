@@ -14,10 +14,12 @@ export class Subtask {
   @PrimaryGeneratedColumn('uuid')
   subtask_id: string;
 
-  // task_id (fk)
-  @ManyToOne(() => Task, (t) => t.subtasks, { onDelete: 'CASCADE' })
+  @ManyToOne(() => Task, (t) => t.subtasks, {
+    nullable: true,
+    onDelete: 'SET NULL',
+  })
   @JoinColumn({ name: 'task_id' })
-  task: Task;
+  task?: Task | null;
 
   @Column()
   title: string;
