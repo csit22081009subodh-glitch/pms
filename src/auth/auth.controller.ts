@@ -2,7 +2,6 @@ import { Body, Controller, Post, Req, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Role } from 'src/common/enums/user.role.enum';
 import { CreateUserDto } from 'src/user/dto/create-user.dto';
-import { UpdateUserDto } from 'src/user/dto/update-user.dto';
 import { User } from 'src/user/entities/user.entity';
 import { AuthService } from './auth.service';
 import { GetUser } from './decorators/getuser.decorator';
@@ -11,13 +10,16 @@ import { LoginDto } from './dto/login-dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { RolesGuard } from './guards/roles.guard';
 import { ForgetPasswordDto } from './dto/forget-password.dto';
+import { CreatePasswordDto } from './dto/create-password.dto';
+import { ResetPasswordDto } from './dto/reset-password.dto';
+import { ChangePasswordDto } from './dto/change-password.dto';
 
 @ApiTags('Auth')
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
-  @Post('register')
+  @Post('register-user')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.ADMIN)
   @ApiBearerAuth()
@@ -29,8 +31,8 @@ export class AuthController {
   }
 
   @Post('create-password')
-  async createPassword(@Body() updateuserdto: UpdateUserDto) {
-    return this.authService.createPassword(updateuserdto);
+  async createPassword(@Body() createpassworddto: CreatePasswordDto) {
+    return this.authService.createPassword(createpassworddto);
   }
 
   @Post('login')
@@ -52,9 +54,13 @@ export class AuthController {
   }
 
   @Post('reset-password')
-  async resetPassword(@Body() updateuserdto: UpdateUserDto) {
-    // Assuming updateuserdto contains 'token' and 'newPassword' fields
-    const { passwordResetToken, password } = updateuserdto as any;
-    return this.authService.resetPassword(passwordResetToken, password);
+  async resetPassword(@Body() resetpassworddto: ResetPasswordDto) {
+    const { passwordResetToken, newPassword } = resetpassworddto as any;
+    return this.authService.resetPassword(passwordResetToken, newPassword);
+  }
+
+  @Post('change-password')
+  async chagePassword(@Body() changePasswordDto: ChangePasswordDto) {
+    return this.authService.changePassword(changePasswordDto);
   }
 }
