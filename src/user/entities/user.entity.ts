@@ -28,7 +28,7 @@ export class User {
   @Column({ type: 'varchar', unique: true })
   email: string;
 
-  @Column({ type: 'varchar', length: 255, select: false, nullable: true })
+  @Column({ type: 'varchar', length: 255, nullable: true })
   @Exclude()
   password?: string | null; // nullable until user sets password
 
@@ -52,9 +52,9 @@ export class User {
   })
   user_role: Role;
 
-  @ManyToOne(() => User, { nullable: true })
+  @ManyToOne(() => User)
   @JoinColumn({ name: 'created_by' })
-  created_by?: User | null;
+  created_by?: User | string;
 
   // Fields for invite / password creation flow
   @Column({ type: 'varchar', length: 255, nullable: true })
