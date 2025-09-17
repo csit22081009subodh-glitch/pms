@@ -14,6 +14,7 @@ import { HandlebarsAdapter } from '@nestjs-modules/mailer/dist/adapters/handleba
 
 import { join } from 'path';
 import { APP_INTERCEPTOR } from '@nestjs/core';
+import { NotificationModule } from './notification/notification.module';
 
 @Module({
   imports: [
@@ -65,6 +66,7 @@ import { APP_INTERCEPTOR } from '@nestjs/core';
     WorklogsModule,
     JwtModule,
     AuthModule,
+    NotificationModule,
   ],
   providers: [
     {
