@@ -1,5 +1,6 @@
 import { Exclude } from 'class-transformer';
 import { Role } from 'src/common/enums/user.role.enum';
+import { Notification } from 'src/notification/entities/notification.entity';
 import { ProjectMember } from 'src/projects/entities/project-member.entity';
 import { Project } from 'src/projects/entities/project.entity';
 import { Subtask } from 'src/subtasks/entities/subtask.entity';
@@ -87,4 +88,7 @@ export class User {
 
   @OneToMany(() => Worklog, (w) => w.user)
   worklogs?: Worklog[];
+
+  @OneToMany(() => Notification, (n) => n.user)
+  notifications: Notification[];
 }
