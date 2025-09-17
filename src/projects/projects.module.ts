@@ -8,6 +8,7 @@ import { ProjectMember } from './entities/project-member.entity';
 import { Project } from './entities/project.entity';
 import { ProjectsController } from './projects.controller';
 import { ProjectsService } from './projects.service';
+import { NotificationModule } from 'src/notification/notification.module';
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { ProjectsService } from './projects.service';
       Subtask,
       Worklog,
     ]),
+    NotificationModule,
   ],
   controllers: [ProjectsController],
   providers: [ProjectsService],

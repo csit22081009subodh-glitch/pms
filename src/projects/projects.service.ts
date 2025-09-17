@@ -5,13 +5,14 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { IsNull, Repository } from 'typeorm';
+import { In, IsNull, Repository } from 'typeorm';
 
 import { Role } from 'src/common/enums/user.role.enum';
 import { User } from 'src/user/entities/user.entity';
 import { CreateProjectDto } from './dto/create-project.dto';
 import { UpdateProjectDto } from './dto/update-project.dto';
 import { Project } from './entities/project.entity';
+import { NotificationService } from 'src/notification/notification.service';
 
 /** JWT user shape used throughout services */
 type JwtUser = { user_id: string; role: Role };
@@ -60,6 +61,7 @@ export class ProjectsService {
     private readonly projects: Repository<Project>,
     @InjectRepository(User)
     private readonly users: Repository<User>,
+    private readonly notificationService: NotificationService,
   ) {}
 
   /**
@@ -96,6 +98,48 @@ export class ProjectsService {
    * - Validates dates (start <= end) when provided
    * - Normalizes project_roles to string[]
    */
+
+  //todo:previous code block before implemnting notifications
+  // async create(
+  //   dto: CreateProjectDto & Partial<WithProjectRoles>,
+  //   currentUser: JwtUser,
+  // ) {
+  //   if (currentUser.role !== Role.ADMIN) {
+  //     throw new ForbiddenException('Only ADMIN can create projects');
+  //   }
+
+  //   // Resolve owner: prefer dto.ownerUserId, else the current admin
+  //   const ownerId = dto.ownerUserId ?? currentUser.user_id;
+  //   const owner = await this.users.findOne({ where: { user_id: ownerId } });
+  //   if (!owner) throw new BadRequestException('Owner user not found');
+
+  //   const start = parseDateOrNull(
+  //     dto.start_date as unknown as string | Date | null,
+  //   );
+  //   const end = parseDateOrNull(
+  //     dto.end_date as unknown as string | Date | null,
+  //   );
+  //   if (start && end && start > end) {
+  //     throw new BadRequestException(
+  //       'start_date must be before or equal to end_date',
+  //     );
+  //   }
+
+  //   const roles = normalizeProjectRoles(dto.project_roles);
+
+  //   const entity = this.projects.create({
+  //     title: dto.title,
+  //     description: dto.description ?? null,
+  //     start_date: start,
+  //     end_date: end,
+  //     project_roles: roles, // always string[]
+  //     owner, // relation set; if your entity uses ownerUserId, this still works
+  //     project_status: dto.project_status, // will use entity default if undefined
+  //   });
+
+  //   return this.projects.save(entity);
+  // }
+
   async create(
     dto: CreateProjectDto & Partial<WithProjectRoles>,
     currentUser: JwtUser,
@@ -104,17 +148,14 @@ export class ProjectsService {
       throw new ForbiddenException('Only ADMIN can create projects');
     }
 
-    // Resolve owner: prefer dto.ownerUserId, else the current admin
-    const ownerId = dto.ownerUserId ?? currentUser.user_id;
-    const owner = await this.users.findOne({ where: { user_id: ownerId } });
+    // Resolve owner
+    const owner = await this.users.findOne({
+      where: { user_id: dto.ownerUserId },
+    });
     if (!owner) throw new BadRequestException('Owner user not found');
 
-    const start = parseDateOrNull(
-      dto.start_date as unknown as string | Date | null,
-    );
-    const end = parseDateOrNull(
-      dto.end_date as unknown as string | Date | null,
-    );
+    const start = parseDateOrNull(dto.start_date as string | null);
+    const end = parseDateOrNull(dto.end_date as string | null);
     if (start && end && start > end) {
       throw new BadRequestException(
         'start_date must be before or equal to end_date',
@@ -128,12 +169,39 @@ export class ProjectsService {
       description: dto.description ?? null,
       start_date: start,
       end_date: end,
-      project_roles: roles, // always string[]
-      owner, // relation set; if your entity uses ownerUserId, this still works
-      project_status: dto.project_status, // will use entity default if undefined
+      project_roles: roles,
+      owner,
+      project_status: dto.project_status,
     });
 
-    return this.projects.save(entity);
+    const savedProject = await this.projects.save(entity);
+
+    // Notify owner
+    await this.notificationService.notifyUser(
+      owner,
+      `You are assigned as OWNER of project: ${savedProject.title}`,
+    );
+
+    //  Notify all team members
+    if (dto.members?.length) {
+      const memberIds = dto.members.map((m) => m.user_id);
+      const members = await this.users.find({
+        where: { user_id: In(memberIds) },
+      });
+
+      for (const member of members) {
+        const memberRole =
+          dto.members.find((m) => m.user_id === member.user_id)?.role ??
+          'MEMBER';
+
+        await this.notificationService.notifyUser(
+          member,
+          `You are assigned as ${memberRole} in project: ${savedProject.title}`,
+        );
+      }
+    }
+
+    return savedProject;
   }
 
   /**
