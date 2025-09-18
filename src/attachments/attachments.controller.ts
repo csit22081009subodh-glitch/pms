@@ -57,7 +57,7 @@ export class AttachmentsController {
   async upload(
     @Param('subtask_id') subtask_id: string,
     @UploadedFile() file: Express.Multer.File,
-    @GetUser() actor: JwtUser, // 👈 fixed
+    @GetUser() actor: JwtUser, // fixed
   ) {
     if (!file) throw new ForbiddenException('File is required');
     return this.service.uploadToSubtask(subtask_id, file, actor);

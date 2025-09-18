@@ -1,9 +1,15 @@
 import { Module } from '@nestjs/common';
-import { WorklogsService } from './worklogs.service';
-import { WorklogsController } from './worklogs.controller';
+import { WorkLogController } from './worklogs.controller';
+import { WorkLogService } from './worklogs.service';
+import { Project } from 'src/projects/entities/project.entity';
+import { ProjectsModule } from 'src/projects/projects.module';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { Worklog } from './entities/worklog.entity';
+import { ProjectTarget } from 'src/projects/entities/project-target.entity';
 
 @Module({
-  controllers: [WorklogsController],
-  providers: [WorklogsService],
+  imports: [TypeOrmModule.forFeature([Worklog, Project, ProjectTarget])],
+  controllers: [WorkLogController],
+  providers: [WorkLogService],
 })
 export class WorklogsModule {}

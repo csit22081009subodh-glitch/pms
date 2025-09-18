@@ -11,10 +11,12 @@ import { randomBytes } from 'crypto';
 
 import { Role } from 'src/common/enums/user.role.enum';
 import { CreateUserDto } from 'src/user/dto/create-user.dto';
-import { UpdateUserDto } from 'src/user/dto/update-user.dto';
+
 import { User } from 'src/user/entities/user.entity';
 import { UserService } from 'src/user/user.service';
 import { LoginDto } from './dto/login-dto';
+import { CreatePasswordDto } from './dto/create-password.dto';
+import { ChangePasswordDto } from './dto/change-password.dto';
 
 @Injectable()
 export class AuthService {
@@ -38,7 +40,6 @@ export class AuthService {
       isActive: false,
       passwordResetToken: token,
       passwordResetExpires: expires,
-      created_by: admin,
       user_role: createUserDto.user_role || Role.USER,
     });
 
@@ -58,8 +59,8 @@ export class AuthService {
     });
   }
 
-  async createPassword(updateUserDto: UpdateUserDto) {
-    const { passwordResetToken, password } = updateUserDto;
+  async createPassword(createPasswordDto: CreatePasswordDto) {
+    const { passwordResetToken, password } = createPasswordDto;
 
     // Validate token exists
     if (!passwordResetToken) {
@@ -124,5 +125,76 @@ export class AuthService {
         role: user.user_role,
       },
     };
+  }
+  //reset password
+  async resetPassword(token: string, newPassword: string) {
+    const user = await this.userService.findByPasswordResetToken(token);
+
+    if (
+      !user ||
+      !user.passwordResetExpires ||
+      user.passwordResetExpires < new Date()
+    ) {
+      throw new BadRequestException('Token invalid or expired');
+    }
+
+    // Hash new password
+    user.password = await bcrypt.hash(newPassword, 10);
+    user.passwordResetToken = null;
+    user.passwordResetExpires = null;
+
+    // Update user in DB
+    const updatedUser = await this.userService.update(user.user_id, user);
+
+    // Exclude password from response
+    const { password, ...userWithoutPassword } = updatedUser;
+    return userWithoutPassword;
+  }
+
+  //forgot password
+  async forgotPassword(email: string) {
+    const user = await this.userService.findByEmail(email);
+    if (!user) throw new BadRequestException('No user found with this email');
+
+    const token = randomBytes(32).toString('hex');
+    const expires = new Date();
+    expires.setHours(expires.getHours() + 1);
+
+    user.passwordResetToken = token;
+    user.passwordResetExpires = expires;
+    await this.userService.update(user.user_id, user);
+
+    // send email
+    await this.mailerService.sendMail({
+      to: user.email,
+      subject: 'Password Reset',
+      template: './reset-password',
+      context: {
+        url: `https://frontend.com/auth/reset-password?token=${token}`,
+      },
+    });
+
+    return { message: 'Password reset email sent' };
+  }
+
+  //change password
+  async changePassword(changePasswordDto: ChangePasswordDto) {
+    const user = await this.userService.findById(changePasswordDto.userId);
+    console.log(user);
+    const isMatch = await bcrypt.compare(
+      changePasswordDto.password,
+      user.password || '',
+    );
+    if (!isMatch)
+      throw new BadRequestException('Current password is incorrect');
+
+    user.password = await bcrypt.hash(changePasswordDto.newPassword, 10);
+
+    return this.userService.update(user.user_id, user);
+  }
+
+  //logout
+  async logout(userId: string) {
+    return { message: 'User logged out successfully' };
   }
 }

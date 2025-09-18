@@ -29,7 +29,7 @@ import { ProjectsService } from './projects.service';
 
 type JwtUser = { user_id: string; role: Role };
 
-@ApiTags('projects')
+@ApiTags('Projects')
 @ApiBearerAuth()
 @Controller('projects')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -37,7 +37,7 @@ export class ProjectsController {
   constructor(private readonly projectsService: ProjectsService) {}
 
   /** List projects (all authenticated users) */
-  @Get()
+  @Get('all-projects')
   @ApiOperation({ summary: 'Get all projects' })
   @ApiResponse({
     status: 200,
@@ -58,7 +58,7 @@ export class ProjectsController {
   }
 
   /** Create project (ADMIN only) */
-  @Post()
+  @Post('create-project')
   @Roles(Role.ADMIN)
   @ApiOperation({ summary: 'Create a new project (Admin only)' })
   @ApiResponse({ status: 201, description: 'Project created', type: Project })

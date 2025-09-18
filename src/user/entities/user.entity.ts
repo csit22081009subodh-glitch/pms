@@ -19,6 +19,7 @@ import { Attachment } from '../../attachments/entities/attachment.entity';
 import { Comment } from '../../comments/entities/comment.entity';
 import { Role } from '../../common/enums/user.role.enum';
 import { Task } from '../../tasks/entities/task.entity';
+import { Notification } from 'src/notification/entities/notification.entity';
 
 @Entity({ name: 'user' })
 export class User {
@@ -34,7 +35,7 @@ export class User {
   @Column({ type: 'varchar', unique: true })
   email: string;
 
-  @Column({ type: 'varchar', length: 255, select: false, nullable: true })
+  @Column({ type: 'varchar', length: 255, nullable: true })
   @Exclude()
   password?: string | null; // nullable until user sets password
 
@@ -58,9 +59,9 @@ export class User {
   })
   user_role: Role;
 
-  @ManyToOne(() => User, { nullable: true })
+  @ManyToOne(() => User)
   @JoinColumn({ name: 'created_by' })
-  created_by?: User | null;
+  created_by?: User | string;
 
   // Fields for invite / password creation flow
   @Column({ type: 'varchar', length: 255, nullable: true })
@@ -93,6 +94,9 @@ export class User {
 
   @OneToMany(() => Worklog, (w) => w.user)
   worklogs?: Worklog[];
+
+  @OneToMany(() => Notification, (n) => n.user)
+  notifications: Notification[];
 
   // --- NEW relations for attachments & comments ---
   @OneToMany(() => Attachment, (a) => a.uploaded_by)

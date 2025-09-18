@@ -5,7 +5,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { IsNull, Repository } from 'typeorm';
+import { In, IsNull, Repository } from 'typeorm';
+import { NotificationService } from 'src/notification/notification.service';
 
 import { Role } from 'src/common/enums/user.role.enum';
 import { User } from 'src/user/entities/user.entity';
@@ -64,6 +65,7 @@ export class ProjectsService {
     private readonly projectMembers: Repository<ProjectMember>,
     @InjectRepository(User)
     private readonly users: Repository<User>,
+    private readonly notificationService: NotificationService,
   ) {}
 
   /**
@@ -140,6 +142,31 @@ export class ProjectsService {
     if (dto.members?.length) {
       for (const m of dto.members) {
         await this.addMember(saved.project_id, m);
+      }
+    }
+
+    // 🔔 Notify owner
+    await this.notificationService.notifyUser(
+      owner,
+      `You are assigned as OWNER of project: ${saved.title}`,
+    );
+
+    // 🔔 Notify all team members
+    if (dto.members?.length) {
+      const memberIds = dto.members.map((m) => m.user_id);
+      const members = await this.users.find({
+        where: { user_id: In(memberIds) },
+      });
+
+      for (const member of members) {
+        const memberRole =
+          dto.members.find((m) => m.user_id === member.user_id)?.role ??
+          'MEMBER';
+
+        await this.notificationService.notifyUser(
+          member,
+          `You are assigned as ${memberRole} in project: ${saved.title}`,
+        );
       }
     }
 
