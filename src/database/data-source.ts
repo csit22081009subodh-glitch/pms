@@ -1,19 +1,18 @@
-// src/database/data-source.ts
 import 'dotenv/config';
 import 'reflect-metadata';
 import { DataSource } from 'typeorm';
 
 const dataSource = new DataSource({
   type: 'postgres',
-  host: process.env.DB_HOST || 'localhost',
-  port: Number(process.env.DB_PORT || 5432),
-  username: process.env.DB_USER || 'postgres',
-  password: process.env.DB_PASS || 'postgres',
-  database: process.env.DB_NAME || 'PMS-Backend',
+  host: process.env.DATABASE_HOST || 'localhost',
+  port: Number(process.env.DATABASE_PORT || 5432),
+  username: process.env.DATABASE_USER || 'postgres',
+  password: process.env.DATABASE_PASS || 'postgres',
+  database: process.env.DATABASE_NAME || 'PMS-Backend',
   entities: [__dirname + '/../**/*.entity.{ts,js}'],
   migrations: [__dirname + '/migrations/*.{ts,js}'],
   synchronize: false,
   logging: true,
 });
 
-export default dataSource; // ✅ only one export, and it’s the DataSource
+export default dataSource;
