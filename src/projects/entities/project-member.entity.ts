@@ -1,5 +1,3 @@
-import { ProjectRole } from 'src/common/enums/project.role.enum';
-import { User } from 'src/user/entities/user.entity';
 import {
   Column,
   CreateDateColumn,
@@ -12,6 +10,8 @@ import {
   Unique,
   UpdateDateColumn,
 } from 'typeorm';
+import { ProjectRole } from '../../common/enums/project.role.enum';
+import { User } from '../../user/entities/user.entity';
 import { Project } from './project.entity';
 
 @Entity({ name: 'project_members' })

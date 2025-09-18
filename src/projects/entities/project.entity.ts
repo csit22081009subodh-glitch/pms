@@ -11,9 +11,9 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 
-import { ProjectStatus } from 'src/common/enums/project.status.enum';
-import { Task } from 'src/tasks/entities/task.entity';
-import { User } from 'src/user/entities/user.entity';
+import { ProjectStatus } from '../../common/enums/project.status.enum';
+import { Task } from '../../tasks/entities/task.entity';
+import { User } from '../../user/entities/user.entity';
 import { ProjectMember } from './project-member.entity';
 
 @Entity({ name: 'projects' })
