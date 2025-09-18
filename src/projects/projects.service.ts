@@ -10,7 +10,9 @@ import { IsNull, Repository } from 'typeorm';
 import { Role } from 'src/common/enums/user.role.enum';
 import { User } from 'src/user/entities/user.entity';
 import { CreateProjectDto } from './dto/create-project.dto';
+import { ProjectMemberInputDto } from './dto/project-member.input.dto';
 import { UpdateProjectDto } from './dto/update-project.dto';
+import { ProjectMember } from './entities/project-member.entity';
 import { Project } from './entities/project.entity';
 
 /** JWT user shape used throughout services */
@@ -58,6 +60,8 @@ export class ProjectsService {
   constructor(
     @InjectRepository(Project)
     private readonly projects: Repository<Project>,
+    @InjectRepository(ProjectMember)
+    private readonly projectMembers: Repository<ProjectMember>,
     @InjectRepository(User)
     private readonly users: Repository<User>,
   ) {}
@@ -69,8 +73,8 @@ export class ProjectsService {
    */
   async findAll() {
     return this.projects.find({
-      where: { deleted_at: IsNull() }, // requires @DeleteDateColumn on Project
-      relations: ['owner'],
+      where: { deleted_at: IsNull() },
+      relations: ['owner', 'members', 'members.user'],
       order: { title: 'ASC' },
     });
   }
@@ -83,7 +87,7 @@ export class ProjectsService {
   async findOne(id: string) {
     const project = await this.projects.findOne({
       where: { project_id: id, deleted_at: IsNull() },
-      relations: ['owner'],
+      relations: ['owner', 'members', 'members.user'],
     });
     if (!project) throw new NotFoundException('Project not found');
     return project;
@@ -95,6 +99,7 @@ export class ProjectsService {
    * - Validates/derives owner (from dto.ownerUserId or current admin)
    * - Validates dates (start <= end) when provided
    * - Normalizes project_roles to string[]
+   * - Persists ProjectMembers if provided
    */
   async create(
     dto: CreateProjectDto & Partial<WithProjectRoles>,
@@ -109,12 +114,8 @@ export class ProjectsService {
     const owner = await this.users.findOne({ where: { user_id: ownerId } });
     if (!owner) throw new BadRequestException('Owner user not found');
 
-    const start = parseDateOrNull(
-      dto.start_date as unknown as string | Date | null,
-    );
-    const end = parseDateOrNull(
-      dto.end_date as unknown as string | Date | null,
-    );
+    const start = parseDateOrNull(dto.start_date);
+    const end = parseDateOrNull(dto.end_date);
     if (start && end && start > end) {
       throw new BadRequestException(
         'start_date must be before or equal to end_date',
@@ -123,17 +124,26 @@ export class ProjectsService {
 
     const roles = normalizeProjectRoles(dto.project_roles);
 
-    const entity = this.projects.create({
+    const project = this.projects.create({
       title: dto.title,
       description: dto.description ?? null,
       start_date: start,
       end_date: end,
-      project_roles: roles, // always string[]
-      owner, // relation set; if your entity uses ownerUserId, this still works
-      project_status: dto.project_status, // will use entity default if undefined
+      project_roles: roles,
+      owner,
+      project_status: dto.project_status,
     });
 
-    return this.projects.save(entity);
+    const saved = await this.projects.save(project);
+
+    // 🔹 Add members if provided
+    if (dto.members?.length) {
+      for (const m of dto.members) {
+        await this.addMember(saved.project_id, m);
+      }
+    }
+
+    return this.findOne(saved.project_id);
   }
 
   /**
@@ -142,6 +152,7 @@ export class ProjectsService {
    * - Partial update with strict conversions
    * - Validates date ordering if both supplied
    * - Keeps project_roles as non-null string[]
+   * - Updates members if provided
    */
   async update(
     id: string,
@@ -154,19 +165,18 @@ export class ProjectsService {
 
     const existing = await this.projects.findOne({
       where: { project_id: id, deleted_at: IsNull() },
-      relations: ['owner'],
+      relations: ['owner', 'members', 'members.user'],
     });
     if (!existing) throw new NotFoundException('Project not found');
 
-    // Prepare next dates
     const nextStart =
       dto.start_date !== undefined
-        ? parseDateOrNull(dto.start_date as unknown as string | Date | null)
+        ? parseDateOrNull(dto.start_date)
         : existing.start_date;
 
     const nextEnd =
       dto.end_date !== undefined
-        ? parseDateOrNull(dto.end_date as unknown as string | Date | null)
+        ? parseDateOrNull(dto.end_date)
         : existing.end_date;
 
     if (nextStart && nextEnd && nextStart > nextEnd) {
@@ -175,13 +185,11 @@ export class ProjectsService {
       );
     }
 
-    // Prepare next roles (always string[])
     const nextRoles =
       dto.project_roles !== undefined
         ? normalizeProjectRoles(dto.project_roles)
         : (existing.project_roles ?? []);
 
-    // Optional: transfer ownership (admin-only)
     if (dto.ownerUserId) {
       const newOwner = await this.users.findOne({
         where: { user_id: dto.ownerUserId },
@@ -190,7 +198,6 @@ export class ProjectsService {
       existing.owner = newOwner;
     }
 
-    // Apply changes
     existing.title = dto.title ?? existing.title;
     existing.description =
       dto.description !== undefined ? dto.description : existing.description;
@@ -201,13 +208,20 @@ export class ProjectsService {
       existing.project_status = dto.project_status;
     }
 
-    return this.projects.save(existing);
+    const saved = await this.projects.save(existing);
+
+    // 🔹 Update members if provided
+    if (dto.members?.length) {
+      for (const m of dto.members) {
+        await this.upsertMember(saved.project_id, m);
+      }
+    }
+
+    return this.findOne(saved.project_id);
   }
 
   /**
    * remove (ADMIN only, SOFT DELETE)
-   * --------------------------------
-   * Performs a soft delete.
    */
   async remove(id: string, currentUser: JwtUser) {
     if (currentUser.role !== Role.ADMIN) {
@@ -221,5 +235,38 @@ export class ProjectsService {
 
     await this.projects.softDelete(id);
     return { id, status: 'archived' as const };
+  }
+
+  // -------------------------------
+  // 🔹 Helper methods for members
+  // -------------------------------
+
+  private async addMember(project_id: string, m: ProjectMemberInputDto) {
+    const project = await this.projects.findOne({ where: { project_id } });
+    if (!project) throw new NotFoundException('Project not found');
+
+    const user = await this.users.findOne({ where: { user_id: m.user_id } });
+    if (!user) throw new NotFoundException('User not found');
+
+    const member = this.projectMembers.create({
+      project,
+      user,
+      role: m.role,
+    });
+
+    return this.projectMembers.save(member);
+  }
+
+  private async upsertMember(project_id: string, m: ProjectMemberInputDto) {
+    const existing = await this.projectMembers.findOne({
+      where: { project_id, user_id: m.user_id },
+    });
+
+    if (existing) {
+      existing.role = m.role;
+      return this.projectMembers.save(existing);
+    }
+
+    return this.addMember(project_id, m);
   }
 }
