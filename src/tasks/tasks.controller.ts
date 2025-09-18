@@ -34,9 +34,8 @@ export class TasksController {
 
   // Create task (ADMIN only)
   @Post()
-  // @Roles(Role.ADMIN)
+  @Roles(Role.ADMIN)
   async create(@Body() dto: CreateTaskDto, @GetUser() user: JwtUser) {
-    console.log('Controller ma aayo');
     return this.tasksService.create(dto, user.user_id);
   }
 
