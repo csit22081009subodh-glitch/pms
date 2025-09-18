@@ -11,6 +11,8 @@ import { SubtasksModule } from './subtasks/subtasks.module';
 import { TasksModule } from './tasks/tasks.module';
 import { UserModule } from './user/user.module';
 import { WorklogsModule } from './worklogs/worklogs.module';
+import { AttachmentsModule } from './attachments/attachments.module';
+import { CommentsModule } from './comments/comments.module';
 
 @Module({
   imports: [
@@ -62,6 +64,8 @@ import { WorklogsModule } from './worklogs/worklogs.module';
     WorklogsModule,
     JwtModule,
     AuthModule,
+    AttachmentsModule,
+    CommentsModule,
   ],
 })
 export class AppModule {}
