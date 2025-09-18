@@ -30,7 +30,6 @@ export class TasksService {
     const project = await this.projectRepo.findOneBy({
       project_id: dto.projectId,
     });
-    console.log('Project samma aayo');
     if (!project) throw new NotFoundException('Project not found');
 
     let assignee: User | null = null;
@@ -44,7 +43,6 @@ export class TasksService {
       owner = await this.userRepo.findOneBy({ user_id: creatorId });
       if (!owner) throw new NotFoundException('Creator user not found');
     }
-    console.log('Owner samma aayo');
 
     const maxIdxRaw = await this.taskRepo
       .createQueryBuilder('t')
@@ -54,7 +52,6 @@ export class TasksService {
 
     const maxIdx = parseInt(maxIdxRaw?.max ?? '0', 10) || 0;
     const nextIndex = maxIdx + 1;
-    console.log('Query bulder  samma aayo');
     const task = this.taskRepo.create({
       title: dto.title,
       description: dto.description ?? null,
@@ -90,9 +87,7 @@ export class TasksService {
       .createQueryBuilder('t')
       .leftJoinAndSelect('t.project', 'project')
       .leftJoinAndSelect('t.subtasks', 'subtasks')
-      .where('t.assigned_to_id = :uid OR t.assignee_user_id = :uid', {
-        uid: userId,
-      })
+      .where('t.assigned_to_id = :uid', { uid: userId })
       .andWhere('t.deleted_at IS NULL')
       .orderBy('t.due_date', 'ASC')
       .addOrderBy('t.priority', 'DESC')

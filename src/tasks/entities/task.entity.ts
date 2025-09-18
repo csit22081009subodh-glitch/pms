@@ -1,10 +1,3 @@
-// src/tasks/entities/task.entity.ts
-import { TaskPriority } from 'src/common/enums/task.priority.enum';
-import { TaskStatus } from 'src/common/enums/task.status.enum';
-import { Project } from 'src/projects/entities/project.entity';
-import { Subtask } from 'src/subtasks/entities/subtask.entity';
-import { User } from 'src/user/entities/user.entity';
-import { Worklog } from 'src/worklogs/entities/worklog.entity';
 import {
   Column,
   CreateDateColumn,
@@ -17,6 +10,12 @@ import {
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
+import { TaskPriority } from '../../common/enums/task.priority.enum';
+import { TaskStatus } from '../../common/enums/task.status.enum';
+import { Project } from '../../projects/entities/project.entity';
+import { Subtask } from '../../subtasks/entities/subtask.entity';
+import { User } from '../../user/entities/user.entity';
+import { Worklog } from '../../worklogs/entities/worklog.entity';
 
 @Entity({ name: 'tasks' })
 @Index(['title'])

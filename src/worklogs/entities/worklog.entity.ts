@@ -1,5 +1,3 @@
-import { Task } from 'src/tasks/entities/task.entity';
-import { User } from 'src/user/entities/user.entity';
 import {
   Column,
   Entity,
@@ -7,6 +5,8 @@ import {
   ManyToOne,
   PrimaryGeneratedColumn,
 } from 'typeorm';
+import { Task } from '../../tasks/entities/task.entity';
+import { User } from '../../user/entities/user.entity';
 
 @Entity({ name: 'worklogs' })
 export class Worklog {
