@@ -6,6 +6,8 @@ import { ProjectsModule } from './projects/projects.module';
 import { TasksModule } from './tasks/tasks.module';
 import { SubtasksModule } from './subtasks/subtasks.module';
 import { WorklogsModule } from './worklogs/worklogs.module';
+import { AttachmentsModule } from './attachments/attachments.module';
+import { CommentsModule } from './comments/comments.module';
 import { AuthModule } from './auth/auth.module';
 import { JwtModule } from '@nestjs/jwt';
 
@@ -66,6 +68,8 @@ import { NotificationModule } from './notification/notification.module';
     WorklogsModule,
     JwtModule,
     AuthModule,
+    AttachmentsModule,
+    CommentsModule,
     NotificationModule,
   ],
   providers: [

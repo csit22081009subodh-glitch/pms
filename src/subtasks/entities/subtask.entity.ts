@@ -1,13 +1,16 @@
-import { TaskStatus } from 'src/common/enums/task.status.enum';
-import { Task } from 'src/tasks/entities/task.entity';
-import { User } from 'src/user/entities/user.entity';
 import {
   Column,
   Entity,
   JoinColumn,
   ManyToOne,
+  OneToMany,
   PrimaryGeneratedColumn,
 } from 'typeorm';
+import { Attachment } from '../../attachments/entities/attachment.entity';
+import { Comment } from '../../comments/entities/comment.entity';
+import { TaskStatus } from '../../common/enums/task.status.enum';
+import { Task } from '../../tasks/entities/task.entity';
+import { User } from '../../user/entities/user.entity';
 
 @Entity({ name: 'subtasks' })
 export class Subtask {
@@ -36,16 +39,17 @@ export class Subtask {
   @Column({ type: 'date', nullable: true })
   end_date: Date | null;
 
-  // reporter_id (fk) (user)
   @ManyToOne(() => User, (u) => u.reported_subtasks, { nullable: true })
   @JoinColumn({ name: 'reporter_id' })
   reporter?: User | null;
 
-  // assignee_id (fk) (user)
   @ManyToOne(() => User, (u) => u.assigned_subtasks, { nullable: true })
   @JoinColumn({ name: 'assignee_id' })
   assignee?: User | null;
 
-  @Column({ type: 'text', nullable: true })
-  file_url: string | null;
+  @OneToMany(() => Attachment, (a) => a.subtask)
+  attachments?: Attachment[];
+
+  @OneToMany(() => Comment, (c) => c.subtask)
+  comments?: Comment[];
 }
