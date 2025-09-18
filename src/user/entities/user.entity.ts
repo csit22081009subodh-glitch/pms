@@ -1,10 +1,9 @@
 import { Exclude } from 'class-transformer';
-import { Role } from 'src/common/enums/user.role.enum';
-import { ProjectMember } from 'src/projects/entities/project-member.entity';
-import { Project } from 'src/projects/entities/project.entity';
-import { Subtask } from 'src/subtasks/entities/subtask.entity';
-import { Task } from 'src/tasks/entities/task.entity';
-import { Worklog } from 'src/worklogs/entities/worklog.entity';
+
+import { ProjectMember } from '../../projects/entities/project-member.entity';
+import { Project } from '../../projects/entities/project.entity';
+import { Subtask } from '../../subtasks/entities/subtask.entity';
+
 import {
   Column,
   Entity,
@@ -13,6 +12,13 @@ import {
   OneToMany,
   PrimaryGeneratedColumn,
 } from 'typeorm';
+import { Worklog } from '../../worklogs/entities/worklog.entity';
+
+// NEW imports for attachments & comments
+import { Attachment } from '../../attachments/entities/attachment.entity';
+import { Comment } from '../../comments/entities/comment.entity';
+import { Role } from '../../common/enums/user.role.enum';
+import { Task } from '../../tasks/entities/task.entity';
 
 @Entity({ name: 'user' })
 export class User {
@@ -87,4 +93,11 @@ export class User {
 
   @OneToMany(() => Worklog, (w) => w.user)
   worklogs?: Worklog[];
+
+  // --- NEW relations for attachments & comments ---
+  @OneToMany(() => Attachment, (a) => a.uploaded_by)
+  attachments?: Attachment[];
+
+  @OneToMany(() => Comment, (c) => c.author)
+  comments?: Comment[];
 }
