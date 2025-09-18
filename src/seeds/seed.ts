@@ -37,7 +37,7 @@ async function seedUsers() {
     await dataSource.manager.save(User, user);
   }
 
-  console.log('✅ Users seeded successfully!');
+  console.log('Users seeded successfully!');
 }
 
 async function main() {
@@ -46,7 +46,7 @@ async function main() {
     await seedUsers();
     await dataSource.destroy();
   } catch (error) {
-    console.error('❌ Seeding failed:', error);
+    console.error(' Seeding failed:', error);
     process.exit(1);
   }
 }
