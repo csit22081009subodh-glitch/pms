@@ -19,6 +19,7 @@ import { Attachment } from '../../attachments/entities/attachment.entity';
 import { Comment } from '../../comments/entities/comment.entity';
 import { Role } from '../../common/enums/user.role.enum';
 import { Task } from '../../tasks/entities/task.entity';
+import { Notification } from 'src/notification/entities/notification.entity';
 
 @Entity({ name: 'user' })
 export class User {
