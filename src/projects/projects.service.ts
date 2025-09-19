@@ -5,10 +5,13 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, IsNull, Repository } from 'typeorm';
 import { NotificationService } from 'src/notification/notification.service';
+import { In, IsNull, Repository } from 'typeorm';
 
 import { Role } from 'src/common/enums/user.role.enum';
+import { PaginationQueryDto } from 'src/common/pagination/dto/pagination-query.dto';
+import { Paginated } from 'src/common/pagination/interface/paginated.interface';
+import { PaginationProvider } from 'src/common/pagination/service/pagination.provider';
 import { User } from 'src/user/entities/user.entity';
 import { CreateProjectDto } from './dto/create-project.dto';
 import { ProjectMemberInputDto } from './dto/project-member.input.dto';
@@ -66,6 +69,7 @@ export class ProjectsService {
     @InjectRepository(User)
     private readonly users: Repository<User>,
     private readonly notificationService: NotificationService,
+    private readonly pagination: PaginationProvider,
   ) {}
 
   /**
@@ -73,12 +77,15 @@ export class ProjectsService {
    * -------
    * Any authenticated user can view all non-archived (soft-not-deleted) projects.
    */
-  async findAll() {
-    return this.projects.find({
-      where: { deleted_at: IsNull() },
-      relations: ['owner', 'members', 'members.user'],
-      order: { title: 'ASC' },
-    });
+  async findAll(dto: PaginationQueryDto): Promise<Paginated<Project>> {
+    const qb = this.projects
+      .createQueryBuilder('p')
+      .leftJoinAndSelect('p.owner', 'owner')
+      .leftJoinAndSelect('p.members', 'members')
+      .leftJoinAndSelect('members.user', 'memberUser')
+      .where('p.deleted_at IS NULL');
+
+    return this.pagination.paginate(dto, { qb });
   }
 
   /**
