@@ -18,6 +18,7 @@ import { APP_INTERCEPTOR } from '@nestjs/core';
 import { join } from 'path';
 import { PaginationModule } from './common/pagination/pagination.module';
 import { NotificationModule } from './notification/notification.module';
+import { SearchModule } from './search/search.module';
 
 @Module({
   imports: [
@@ -72,6 +73,7 @@ import { NotificationModule } from './notification/notification.module';
     AttachmentsModule,
     CommentsModule,
     NotificationModule,
+    SearchModule,
   ],
   providers: [
     {
