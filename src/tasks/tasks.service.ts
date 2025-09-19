@@ -5,6 +5,9 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { TaskStatus } from 'src/common/enums/task.status.enum';
+import { PaginationQueryDto } from 'src/common/pagination/dto/pagination-query.dto';
+import { Paginated } from 'src/common/pagination/interface/paginated.interface';
+import { PaginationProvider } from 'src/common/pagination/service/pagination.provider';
 import { Project } from 'src/projects/entities/project.entity';
 import { User } from 'src/user/entities/user.entity';
 import { Worklog } from 'src/worklogs/entities/worklog.entity';
@@ -24,6 +27,7 @@ export class TasksService {
     @InjectRepository(User) private readonly userRepo: Repository<User>,
     @InjectRepository(Worklog)
     private readonly worklogRepo: Repository<Worklog>,
+    private readonly pagination: PaginationProvider,
   ) {}
 
   async create(dto: CreateTaskDto, creatorId?: string): Promise<Task> {
@@ -70,28 +74,56 @@ export class TasksService {
     return saved;
   }
 
-  async findAllByProject(projectId: string): Promise<Task[]> {
-    return this.taskRepo
+  // async findAllByProject(projectId: string): Promise<Task[]> {
+  //   return this.taskRepo
+  //     .createQueryBuilder('t')
+  //     .leftJoinAndSelect('t.assignee', 'assignee')
+  //     .leftJoinAndSelect('t.subtasks', 'subtasks')
+  //     .where('t.project_id = :pid', { pid: projectId })
+  //     .andWhere('t.deleted_at IS NULL')
+  //     .orderBy('t.order_index', 'ASC')
+  //     .addOrderBy('t.created_at', 'DESC')
+  //     .getMany();
+  // }
+
+  // async findAllByUser(userId: string): Promise<Task[]> {
+  //   return this.taskRepo
+  //     .createQueryBuilder('t')
+  //     .leftJoinAndSelect('t.project', 'project')
+  //     .leftJoinAndSelect('t.subtasks', 'subtasks')
+  //     .where('t.assigned_to_id = :uid', { uid: userId })
+  //     .andWhere('t.deleted_at IS NULL')
+  //     .orderBy('t.due_date', 'ASC')
+  //     .addOrderBy('t.priority', 'DESC')
+  //     .getMany();
+  // }
+
+  async findAllByProject(
+    projectId: string,
+    dto: PaginationQueryDto,
+  ): Promise<Paginated<Task>> {
+    const qb = this.taskRepo
       .createQueryBuilder('t')
       .leftJoinAndSelect('t.assignee', 'assignee')
       .leftJoinAndSelect('t.subtasks', 'subtasks')
       .where('t.project_id = :pid', { pid: projectId })
-      .andWhere('t.deleted_at IS NULL')
-      .orderBy('t.order_index', 'ASC')
-      .addOrderBy('t.created_at', 'DESC')
-      .getMany();
+      .andWhere('t.deleted_at IS NULL');
+
+    return this.pagination.paginate(dto, { qb });
   }
 
-  async findAllByUser(userId: string): Promise<Task[]> {
-    return this.taskRepo
+  async findAllByUser(
+    userId: string,
+    dto: PaginationQueryDto,
+  ): Promise<Paginated<Task>> {
+    const qb = this.taskRepo
       .createQueryBuilder('t')
       .leftJoinAndSelect('t.project', 'project')
       .leftJoinAndSelect('t.subtasks', 'subtasks')
       .where('t.assigned_to_id = :uid', { uid: userId })
-      .andWhere('t.deleted_at IS NULL')
-      .orderBy('t.due_date', 'ASC')
-      .addOrderBy('t.priority', 'DESC')
-      .getMany();
+      .andWhere('t.deleted_at IS NULL');
+
+    return this.pagination.paginate(dto, { qb });
   }
 
   async findOne(taskId: string, includeDeleted = false): Promise<Task> {
