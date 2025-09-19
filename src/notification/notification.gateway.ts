@@ -19,7 +19,7 @@ export class NotificationGateway
     const userId = client.handshake.query.userId as string;
     if (userId) {
       this.activeUsers.set(userId, client.id);
-      console.log(` User ${userId} connected (socket ${client.id})`);
+      // console.log(` User ${userId} connected (socket ${client.id})`);
     }
   }
   //disconnect user from socket server
@@ -30,7 +30,7 @@ export class NotificationGateway
     )?.[0];
     if (userId) {
       this.activeUsers.delete(userId);
-      console.log(` User ${userId} disconnected`);
+      // console.log(` User ${userId} disconnected`);
     }
   }
 
