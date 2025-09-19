@@ -10,4 +10,4 @@ COPY . .
 
 EXPOSE 3005
 
-CMD pnpm migration:run && pnpm run start
+CMD pnpm migration:run && pnpm seed && pnpm run start
