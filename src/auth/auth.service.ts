@@ -180,7 +180,7 @@ export class AuthService {
   //change password
   async changePassword(changePasswordDto: ChangePasswordDto) {
     const user = await this.userService.findById(changePasswordDto.userId);
-    console.log(user);
+    // console.log(user);
     const isMatch = await bcrypt.compare(
       changePasswordDto.password,
       user.password || '',

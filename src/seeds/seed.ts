@@ -1,8 +1,8 @@
 import * as bcrypt from 'bcrypt';
-
-import dataSource from 'src/database/data-source'; // your TypeORM data source
+import dataSource from 'src/database/data-source';
 import { User } from 'src/user/entities/user.entity';
 import { Role } from '../common/enums/user.role.enum';
+
 async function seedUsers() {
   const hashedPassword = await bcrypt.hash('Admin@123', 10);
 
@@ -10,7 +10,7 @@ async function seedUsers() {
     {
       first_name: 'Admin',
       last_name: 'User',
-      email: 'admin@example.com', // required
+      email: 'admin@example.com',
       password: hashedPassword,
       phone: '+9779800000001',
       designation: 'Administrator',
@@ -34,10 +34,15 @@ async function seedUsers() {
   ];
 
   for (const user of users) {
-    await dataSource.manager.save(User, user);
-  }
+    // check if user already exists by email
+    const existingUser = await dataSource.manager.findOne(User, {
+      where: { email: user.email },
+    });
 
-  console.log('Users seeded successfully!');
+    if (!existingUser) {
+      await dataSource.manager.save(User, user);
+    }
+  }
 }
 
 async function main() {
@@ -46,7 +51,7 @@ async function main() {
     await seedUsers();
     await dataSource.destroy();
   } catch (error) {
-    console.error(' Seeding failed:', error);
+    console.error('Seeding failed:', error);
     process.exit(1);
   }
 }
