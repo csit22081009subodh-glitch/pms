@@ -2,7 +2,7 @@ import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
-
+import * as dotenv from 'dotenv';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
@@ -22,8 +22,9 @@ async function bootstrap() {
       },
     }),
   );
-
-  app.setGlobalPrefix('pms-backend/api');
+  dotenv.config();
+  const baseUrlPrefix = process.env.BASE_URL_PREFIX || '';
+  app.setGlobalPrefix(`${baseUrlPrefix}/api`);
 
   const config = new DocumentBuilder()
     .setTitle('Project Management System')
@@ -33,20 +34,22 @@ async function bootstrap() {
     .build();
 
   const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('pms-backend/docs', app, document, {
+  SwaggerModule.setup(`${baseUrlPrefix}/docs`, app, document, {
     swaggerOptions: {
       apisSorter: 'alpha',
       tagsSorter: 'alpha',
       operationsSorter: 'alpha',
     },
-    jsonDocumentUrl: 'pms-backend/docs-json', // exposes /docs-json
+    jsonDocumentUrl: `${baseUrlPrefix}/docs-json`, // exposes /docs-json
     customSiteTitle: 'API Docs',
   });
 
   const port = Number(process.env.PORT) || 3005;
   await app.listen(port);
-  console.log(`API running on http://localhost:${port}/pms-backend/api`);
-  console.log(`Swagger UI: http://localhost:${port}/pms-backend/docs`);
-  console.log(`OpenAPI JSON: http://localhost:${port}/pms-backend/docs-json`);
+  console.log(`API running on http://localhost:${port}/${baseUrlPrefix}/api`);
+  console.log(`Swagger UI: http://localhost:${port}/${baseUrlPrefix}/docs`);
+  console.log(
+    `OpenAPI JSON: http://localhost:${port}/${baseUrlPrefix}/docs-json`,
+  );
 }
 void bootstrap();
