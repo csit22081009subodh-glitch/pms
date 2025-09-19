@@ -16,4 +16,4 @@ build:
 deploy:
   stage: deploy
   script:
-    - export BACKEND_TAG="$CI_COMMIT_SHORT_SHA" && cd /home/gitlab-runner/pms && docker run -d -p 3005:3005 --env-file ./backend/.env pms-api:$BACKEND_TAG
+    - export BACKEND_TAG="$CI_COMMIT_SHORT_SHA" && cd /home/gitlab-runner/pms && docker stop pms-backend-api && docker rm pms-backend-api && docker run -d -p 3005:3005 --env-file ./backend/.env --name pms-backend-api pms-api:$BACKEND_TAG
