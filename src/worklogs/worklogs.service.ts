@@ -1,7 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Between, Repository } from 'typeorm';
-
 import { calculateWorkingDays } from './utils/date.utils';
 import { Project } from 'src/projects/entities/project.entity';
 import { ProjectTarget } from 'src/projects/entities/project-target.entity';
