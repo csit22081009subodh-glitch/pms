@@ -8,5 +8,4 @@ export class UpdateUserDto extends PickType(CreateUserDto, [
   'department_name',
   'designation',
   'phone',
-  'user_role',
 ] as const) {}
