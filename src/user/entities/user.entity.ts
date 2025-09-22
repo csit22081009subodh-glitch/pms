@@ -20,6 +20,7 @@ import { Comment } from '../../comments/entities/comment.entity';
 import { Role } from '../../common/enums/user.role.enum';
 import { Task } from '../../tasks/entities/task.entity';
 import { Notification } from 'src/notification/entities/notification.entity';
+import { IsNotEmpty } from 'class-validator';
 
 @Entity({ name: 'user' })
 export class User {
@@ -69,6 +70,10 @@ export class User {
 
   @Column({ type: 'timestamptz', nullable: true })
   passwordResetExpires?: Date | null;
+
+  @Column()
+  @IsNotEmpty()
+  profileImage: string;
 
   @Column({ type: 'boolean', default: false })
   isActive: boolean;
