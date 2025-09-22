@@ -39,7 +39,11 @@ export class AuthService {
   ) {
     const existing = await this.userService.findByEmail(createUserDto.email);
     if (existing) throw new BadRequestException('Email already registered');
-
+    const existingNumber = await this.userService.findByNumber(
+      createUserDto.phone,
+    );
+    if (existingNumber)
+      throw new BadRequestException('Phone number already registered');
     // console.log(profileImage, 'profileImagefrom authservice');
 
     if (!profileImage) {
