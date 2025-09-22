@@ -7,6 +7,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -22,6 +23,7 @@ import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
 import { RolesGuard } from 'src/auth/guards/roles.guard';
 
 import { Role } from 'src/common/enums/user.role.enum';
+import { PaginationQueryDto } from 'src/common/pagination/dto/pagination-query.dto';
 import { CreateProjectDto } from './dto/create-project.dto';
 import { UpdateProjectDto } from './dto/update-project.dto';
 import { Project } from './entities/project.entity';
@@ -41,11 +43,11 @@ export class ProjectsController {
   @ApiOperation({ summary: 'Get all projects' })
   @ApiResponse({
     status: 200,
-    description: 'List of projects',
-    type: [Project],
+    description: 'List of projects (paginated)',
+    type: Project,
   })
-  async findAll() {
-    return this.projectsService.findAll();
+  async findAll(@Query() dto: PaginationQueryDto) {
+    return this.projectsService.findAll(dto);
   }
 
   /** Get one project (all authenticated users) */

@@ -7,6 +7,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
@@ -14,6 +15,7 @@ import { GetUser } from 'src/auth/decorators/getuser.decorator';
 import { Roles } from 'src/auth/decorators/roles.decorators';
 import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
 import { Role } from 'src/common/enums/user.role.enum';
+import { PaginationQueryDto } from 'src/common/pagination/dto/pagination-query.dto';
 import { AssignTaskDto } from './dto/assign-task.dto';
 import { ChangeStatusDto } from './dto/change-status.dto';
 import { CreateTaskDto } from './dto/create-task.dto';
@@ -41,8 +43,11 @@ export class TasksController {
 
   // List tasks by project
   @Get('project/:projectId')
-  findByProject(@Param('projectId', new ParseUUIDPipe()) projectId: string) {
-    return this.tasksService.findAllByProject(projectId);
+  findByProject(
+    @Param('projectId', new ParseUUIDPipe()) projectId: string,
+    @Query() dto: PaginationQueryDto,
+  ) {
+    return this.tasksService.findAllByProject(projectId, dto);
   }
 
   // Project board stats
@@ -62,8 +67,8 @@ export class TasksController {
 
   // Tasks assigned to current user
   @Get('my')
-  findMyTasks(@GetUser() user: JwtUser) {
-    return this.tasksService.findAllByUser(user.user_id);
+  findMyTasks(@GetUser() user: JwtUser, @Query() dto: PaginationQueryDto) {
+    return this.tasksService.findAllByUser(user.user_id, dto);
   }
 
   // Task time spent

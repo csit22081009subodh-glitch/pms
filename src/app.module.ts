@@ -1,22 +1,24 @@
 import { ClassSerializerInterceptor, Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { TypeOrmModule } from '@nestjs/typeorm';
-import { UserModule } from './user/user.module';
-import { ProjectsModule } from './projects/projects.module';
-import { TasksModule } from './tasks/tasks.module';
-import { SubtasksModule } from './subtasks/subtasks.module';
-import { WorklogsModule } from './worklogs/worklogs.module';
-import { AttachmentsModule } from './attachments/attachments.module';
-import { CommentsModule } from './comments/comments.module';
-import { AuthModule } from './auth/auth.module';
 import { JwtModule } from '@nestjs/jwt';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { AttachmentsModule } from './attachments/attachments.module';
+import { AuthModule } from './auth/auth.module';
+import { CommentsModule } from './comments/comments.module';
+import { ProjectsModule } from './projects/projects.module';
+import { SubtasksModule } from './subtasks/subtasks.module';
+import { TasksModule } from './tasks/tasks.module';
+import { UserModule } from './user/user.module';
+import { WorklogsModule } from './worklogs/worklogs.module';
 
 import { MailerModule } from '@nestjs-modules/mailer';
 import { HandlebarsAdapter } from '@nestjs-modules/mailer/dist/adapters/handlebars.adapter';
 
-import { join } from 'path';
 import { APP_INTERCEPTOR } from '@nestjs/core';
+import { join } from 'path';
+import { PaginationModule } from './common/pagination/pagination.module';
 import { NotificationModule } from './notification/notification.module';
+import { SearchModule } from './search/search.module';
 
 @Module({
   imports: [
@@ -60,7 +62,7 @@ import { NotificationModule } from './notification/notification.module';
         },
       }),
     }),
-
+    PaginationModule,
     UserModule,
     ProjectsModule,
     TasksModule,
@@ -71,6 +73,7 @@ import { NotificationModule } from './notification/notification.module';
     AttachmentsModule,
     CommentsModule,
     NotificationModule,
+    SearchModule,
   ],
   providers: [
     {
