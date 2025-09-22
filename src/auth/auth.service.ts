@@ -68,7 +68,7 @@ export class AuthService {
   }
 
   private async sendInviteEmail(email: string, token: string) {
-    const url = `https://frontend.com/auth/create-password?token=${token}`;
+    const url = `http://localhost:5173/create-password?token=${token}`;
 
     await this.mailerService.sendMail({
       to: email,
@@ -187,7 +187,7 @@ export class AuthService {
       subject: 'Password Reset',
       template: './reset-password',
       context: {
-        url: `https://frontend.com/auth/reset-password?token=${token}`,
+        url: `http://localhost:5173/create-password?token=${token}`,
       },
     });
 

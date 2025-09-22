@@ -31,16 +31,6 @@ export class UserController {
   update(@Param('id') id: string, @Body() updateUserDto: UpdateUserDto) {
     // Convert profileImage to string if it's a File
     const updateData: any = { ...updateUserDto };
-    if (
-      updateData.profileImage &&
-      typeof updateData.profileImage !== 'string'
-    ) {
-      // Assuming File has a 'filename' or similar property
-      updateData.profileImage =
-        updateData.profileImage.filename ||
-        updateData.profileImage.originalname ||
-        '';
-    }
     return this.userService.update(id, updateData);
   }
 
