@@ -11,12 +11,13 @@ import { randomBytes } from 'crypto';
 
 import { Role } from 'src/common/enums/user.role.enum';
 import { CreateUserDto } from 'src/user/dto/create-user.dto';
-
+import { v2 as cloudinary } from 'cloudinary';
 import { User } from 'src/user/entities/user.entity';
 import { UserService } from 'src/user/user.service';
 import { LoginDto } from './dto/login-dto';
 import { CreatePasswordDto } from './dto/create-password.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
+import { CloudinaryService } from 'src/common/services/cloudinary.service';
 
 @Injectable()
 export class AuthService {
@@ -24,11 +25,28 @@ export class AuthService {
     private readonly userService: UserService,
     private readonly jwtService: JwtService,
     private readonly mailerService: MailerService,
+    private readonly cloudinaryService: CloudinaryService,
   ) {}
 
-  async registerUserByAdmin(admin: User, createUserDto: CreateUserDto) {
+  async registerUserByAdmin(
+    admin: User,
+    createUserDto: CreateUserDto,
+    profileImage: Express.Multer.File,
+  ) {
     const existing = await this.userService.findByEmail(createUserDto.email);
     if (existing) throw new BadRequestException('Email already registered');
+
+    // console.log(profileImage, 'profileImagefrom authservice');
+
+    if (!profileImage) {
+      throw new BadRequestException('Profile picture is required');
+    }
+    // console.log(createUserDto.profileImage.path);
+    const result = await this.cloudinaryService.uploadFile(profileImage, {
+      folder: '',
+      resource_type: 'image',
+    });
+    const imageUrl = result.secure_url;
 
     const token = randomBytes(32).toString('hex');
     const expires = new Date();
@@ -41,6 +59,7 @@ export class AuthService {
       passwordResetToken: token,
       passwordResetExpires: expires,
       user_role: createUserDto.user_role || Role.USER,
+      profileImage: imageUrl,
     });
 
     await this.sendInviteEmail(user.email, token);
@@ -91,9 +110,7 @@ export class AuthService {
 
     const updatedUser = await this.userService.update(user.user_id, user);
 
-    // Remove password before returning
-    const { password: _, ...result } = updatedUser;
-    return result;
+    return updatedUser;
   }
 
   async login(loginDto: LoginDto) {
