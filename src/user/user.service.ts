@@ -41,6 +41,11 @@ export class UserService {
       where: { passwordResetToken: token },
     });
   }
+
+  //find by numbr
+  async findByNumber(phone: string): Promise<User | null> {
+    return this.userRepository.findOne({ where: { phone } });
+  }
   //find by id
 
   async findById(userId: string): Promise<User> {
