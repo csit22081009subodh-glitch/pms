@@ -18,6 +18,10 @@ import { LoginDto } from './dto/login-dto';
 import { CreatePasswordDto } from './dto/create-password.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { CloudinaryService } from 'src/common/services/cloudinary.service';
+import dotenv from 'dotenv';
+
+dotenv.config();
+const FRONTEND_URL = process.env.FRONTEND_URL;
 
 @Injectable()
 export class AuthService {
@@ -68,7 +72,7 @@ export class AuthService {
   }
 
   private async sendInviteEmail(email: string, token: string) {
-    const url = `http://localhost:5173/create-password?token=${token}`;
+    const url = `${FRONTEND_URL}/create-password?token=${token}`;
 
     await this.mailerService.sendMail({
       to: email,
