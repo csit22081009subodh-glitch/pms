@@ -54,6 +54,17 @@ export class CreateUserDto {
   })
   phone: string;
 
+  @ApiProperty({
+    type: 'string',
+    format: 'binary',
+    description: 'Profile image file upload',
+  })
+  // @ApiProperty({
+  //   type: 'string',
+  //   format: 'binary',
+  //   description: 'Profile image of the user',
+  // })
+  // profileImage: Express.Multer.File;
   @ApiProperty({ example: 'Associate', description: 'Designation of the user' })
   @IsString()
   @IsNotEmpty()
