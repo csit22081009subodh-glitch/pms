@@ -11,7 +11,7 @@ export class CreateCommentDto {
 
   @ApiProperty({
     description: 'HTML content of the comment',
-    example: '<p>This is a comment</p>',
+    example: 'This is a comment',
   })
   @IsString()
   @IsNotEmpty()
