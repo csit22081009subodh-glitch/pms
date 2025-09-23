@@ -21,6 +21,7 @@ import { ChangeStatusDto } from './dto/change-status.dto';
 import { CreateTaskDto } from './dto/create-task.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
 import { TasksService } from './tasks.service';
+import { Task } from './entities/task.entity';
 
 type JwtUser = {
   user_id: string;
@@ -34,6 +35,10 @@ type JwtUser = {
 export class TasksController {
   constructor(private readonly tasksService: TasksService) {}
 
+  @Get('all-tasks')
+  async findAllTasks(): Promise<Task[]> {
+    return this.tasksService.findAllTasks();
+  }
   // Create task (ADMIN only)
   @Post()
   @Roles(Role.ADMIN)
