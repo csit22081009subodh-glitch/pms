@@ -302,4 +302,8 @@ export class TasksService {
       .andWhere('t.deleted_at IS NOT NULL')
       .getMany();
   }
+
+  async findAllTasks(): Promise<Task[]> {
+    return this.taskRepo.find({ where: { deleted_at: IsNull() } });
+  }
 }
