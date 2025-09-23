@@ -238,14 +238,26 @@ export class ProjectsService {
     existing.start_date = nextStart;
     existing.end_date = nextEnd;
     existing.project_roles = nextRoles;
+
     if (dto.project_status !== undefined) {
       existing.project_status = dto.project_status;
     }
 
     const saved = await this.projects.save(existing);
 
-    // 🔹 Update members if provided
-    if (dto.members?.length) {
+    // 🔹 Replace members if provided
+    if (dto.members) {
+      const currentMemberIds = existing.members.map((m) => m.user.user_id);
+      const nextMemberIds = dto.members.map((m) => m.user_id);
+
+      // Remove members not in the new list
+      for (const userId of currentMemberIds) {
+        if (!nextMemberIds.includes(userId)) {
+          await this.removeMember(saved.project_id, userId);
+        }
+      }
+
+      // Add or update provided members
       for (const m of dto.members) {
         await this.upsertMember(saved.project_id, m);
       }
@@ -302,5 +314,22 @@ export class ProjectsService {
     }
 
     return this.addMember(project_id, m);
+  }
+
+  async removeMember(projectId: string, userId: string) {
+    const member = await this.projectMembers.findOne({
+      where: {
+        project: { project_id: projectId },
+        user: { user_id: userId },
+      },
+      relations: ['project', 'user'],
+    });
+
+    if (!member) {
+      throw new NotFoundException('Member not found in this project');
+    }
+
+    await this.projectMembers.remove(member);
+    return { message: `User ${userId} removed from project ${projectId}` };
   }
 }
