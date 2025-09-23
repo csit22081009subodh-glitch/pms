@@ -68,6 +68,7 @@ export class AuthService {
       passwordResetExpires: expires,
       user_role: createUserDto.user_role || Role.USER,
       profileImage: imageUrl,
+      created_by: admin,
     });
 
     await this.sendInviteEmail(user.email, token);
