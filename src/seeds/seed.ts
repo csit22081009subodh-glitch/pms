@@ -2,7 +2,6 @@ import * as bcrypt from 'bcrypt';
 import dataSource from 'src/database/data-source';
 import { User } from 'src/user/entities/user.entity';
 import { Role } from '../common/enums/user.role.enum';
-import { profile } from 'console';
 
 async function seedUsers() {
   const hashedPassword = await bcrypt.hash('Admin@123', 10);
@@ -20,6 +19,7 @@ async function seedUsers() {
       user_role: Role.ADMIN,
       isActive: true,
       profileImage: 'https://avatar.iran.liara.run/public/20',
+      isActivated: true,
     },
     {
       first_name: 'John',
@@ -33,6 +33,7 @@ async function seedUsers() {
       user_role: Role.USER,
       isActive: true,
       profileImage: 'https://avatar.iran.liara.run/public/30',
+      isActivated: true,
     },
   ];
 

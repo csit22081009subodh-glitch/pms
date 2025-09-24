@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Role } from 'src/common/enums/user.role.enum';
-import { Repository } from 'typeorm';
+import { IsNull, Repository } from 'typeorm';
 import { Subtask } from '../subtasks/entities/subtask.entity';
 import { User } from '../user/entities/user.entity';
 import { CreateCommentDto } from './dto/create-comment.dto';
@@ -104,7 +104,9 @@ export class CommentsService {
       throw new ForbiddenException('Not allowed to delete this comment');
     }
 
-    await this.repo.delete({ comment_id });
+    comment.is_available = false;
+    comment.deleted_at = new Date();
+    await this.repo.save(comment);
     return { success: true };
   }
 
@@ -113,7 +115,11 @@ export class CommentsService {
    */
   async findBySubtask(subtask_id: string): Promise<ThreadedComment[]> {
     const comments = await this.repo.find({
-      where: { subtask: { subtask_id } },
+      where: {
+        subtask: { subtask_id },
+        deleted_at: IsNull(),
+        is_available: true,
+      },
       relations: ['author', 'parent_comment'],
       order: { created_at: 'ASC' },
     });

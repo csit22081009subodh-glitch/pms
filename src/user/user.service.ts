@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { User } from './entities/user.entity';
 import { Repository } from 'typeorm';
+import { User } from './entities/user.entity';
 
 @Injectable()
 export class UserService {
@@ -16,14 +16,22 @@ export class UserService {
   //find by email for password reset
   async findByEmail(email: string): Promise<User | null> {
     return this.userRepository.findOne({
-      where: { email },
-      select: ['user_id', 'email', 'password', 'user_role', 'isActive'], // include password!
+      where: { email, isActive: true },
+      select: [
+        'user_id',
+        'email',
+        'password',
+        'user_role',
+        'isActive',
+        'isActivated',
+      ], // include password!
     });
   }
   //fund all users
   async findAll(): Promise<User[]> {
-    return this.userRepository.find();
+    return this.userRepository.find({ where: { isActive: true } });
   }
+
   //update user
 
   async update(userId: string, updateData: Partial<User>): Promise<User> {
@@ -38,19 +46,19 @@ export class UserService {
   //find for password reset token
   async findByPasswordResetToken(token: string) {
     return this.userRepository.findOne({
-      where: { passwordResetToken: token },
+      where: { passwordResetToken: token, isActive: true },
     });
   }
 
-  //find by numbr
+  //find by number
   async findByNumber(phone: string): Promise<User | null> {
-    return this.userRepository.findOne({ where: { phone } });
+    return this.userRepository.findOne({ where: { phone, isActive: true } });
   }
   //find by id
 
   async findById(userId: string): Promise<User> {
     const user = await this.userRepository.findOne({
-      where: { user_id: userId },
+      where: { user_id: userId, isActive: true },
     });
     // console.log(user);
 
@@ -66,11 +74,25 @@ export class UserService {
     const user = await this.userRepository.findOne({ where: { user_id: id } });
 
     if (!user) {
-      throw new NotFoundException(`User with ID  not found`);
+      throw new NotFoundException(`User not found`);
     }
 
-    await this.userRepository.remove(user);
+    user.isActive = false;
+    await this.userRepository.save(user);
 
-    return { message: `User with ID  deleted successfully` };
+    return { message: `User Deleted successfully` };
+  }
+
+  //restore user if requirement arise
+  async restore(id: string): Promise<{ message: string }> {
+    const user = await this.userRepository.findOne({
+      where: { user_id: id },
+    });
+    if (!user) throw new NotFoundException('User not found');
+
+    user.isActive = true;
+    await this.userRepository.save(user);
+
+    return { message: `User restored successfully` };
   }
 }

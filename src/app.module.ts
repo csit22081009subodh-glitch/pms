@@ -9,7 +9,6 @@ import { ProjectsModule } from './projects/projects.module';
 import { SubtasksModule } from './subtasks/subtasks.module';
 import { TasksModule } from './tasks/tasks.module';
 import { UserModule } from './user/user.module';
-import { WorklogsModule } from './worklogs/worklogs.module';
 
 import { MailerModule } from '@nestjs-modules/mailer';
 import { HandlebarsAdapter } from '@nestjs-modules/mailer/dist/adapters/handlebars.adapter';
@@ -19,6 +18,7 @@ import { join } from 'path';
 import { PaginationModule } from './common/pagination/pagination.module';
 import { NotificationModule } from './notification/notification.module';
 import { SearchModule } from './search/search.module';
+import { WorklogsModule } from './worklogs/worklogs.module';
 
 @Module({
   imports: [

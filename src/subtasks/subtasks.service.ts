@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { IsNull, Repository } from 'typeorm';
 
 import { Role } from 'src/common/enums/user.role.enum';
 import { AttachmentsService } from '../attachments/attachments.service';
@@ -90,13 +90,13 @@ export class SubtasksService {
     });
 
     const reporter = await this.users.findOne({
-      where: { user_id: actor.user_id },
+      where: { user_id: actor.user_id, isActive: true },
     });
     subtask.reporter = reporter ?? null;
 
     if (dto.assignee_id) {
       const assignee = await this.users.findOne({
-        where: { user_id: dto.assignee_id },
+        where: { user_id: dto.assignee_id, isActive: true },
       });
       if (!assignee) throw new NotFoundException('Assignee not found');
       subtask.assignee = assignee;
@@ -150,7 +150,10 @@ export class SubtasksService {
     const subtask = await this.repo.findOne({ where: { subtask_id } });
     if (!subtask) throw new NotFoundException('Subtask not found');
 
-    await this.repo.delete({ subtask_id });
+    subtask.is_available = false;
+    subtask.deleted_at = new Date();
+    await this.repo.save(subtask);
+
     return { success: true };
   }
 
@@ -162,7 +165,7 @@ export class SubtasksService {
       throw new NotFoundException('User not found');
     }
     const subtask = await this.repo.findOne({
-      where: { subtask_id },
+      where: { subtask_id, deleted_at: IsNull(), is_available: true },
       relations: [
         'assignee',
         'reporter',
@@ -185,7 +188,11 @@ export class SubtasksService {
     await this.ensureCanAccessTask(task_id, actor);
 
     return this.repo.find({
-      where: { task: { task_id } },
+      where: {
+        task: { task_id },
+        deleted_at: IsNull(),
+        is_available: true,
+      },
       relations: [
         'assignee',
         'reporter',

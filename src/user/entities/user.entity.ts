@@ -15,12 +15,12 @@ import {
 import { Worklog } from '../../worklogs/entities/worklog.entity';
 
 // NEW imports for attachments & comments
+import { IsNotEmpty } from 'class-validator';
+import { Notification } from 'src/notification/entities/notification.entity';
 import { Attachment } from '../../attachments/entities/attachment.entity';
 import { Comment } from '../../comments/entities/comment.entity';
 import { Role } from '../../common/enums/user.role.enum';
 import { Task } from '../../tasks/entities/task.entity';
-import { Notification } from 'src/notification/entities/notification.entity';
-import { IsNotEmpty } from 'class-validator';
 
 @Entity({ name: 'user' })
 export class User {
@@ -76,7 +76,10 @@ export class User {
   profileImage: string;
 
   @Column({ type: 'boolean', default: false })
-  isActive: boolean;
+  isActivated: boolean; //for password
+
+  @Column({ type: 'boolean', default: true })
+  isActive: boolean; //for soft delete
 
   // Relations
   @OneToMany(() => Project, (p) => p.owner)

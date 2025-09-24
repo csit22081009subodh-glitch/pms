@@ -60,8 +60,10 @@ export class SubtasksController {
         files: {
           type: 'array',
           items: { type: 'string', format: 'binary' },
+          nullable: true,
         },
       },
+      required: ['title', 'task_id'],
     },
   })
   create(

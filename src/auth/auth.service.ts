@@ -9,16 +9,15 @@ import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { randomBytes } from 'crypto';
 
+import dotenv from 'dotenv';
 import { Role } from 'src/common/enums/user.role.enum';
+import { CloudinaryService } from 'src/common/services/cloudinary.service';
 import { CreateUserDto } from 'src/user/dto/create-user.dto';
-import { v2 as cloudinary } from 'cloudinary';
 import { User } from 'src/user/entities/user.entity';
 import { UserService } from 'src/user/user.service';
-import { LoginDto } from './dto/login-dto';
-import { CreatePasswordDto } from './dto/create-password.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
-import { CloudinaryService } from 'src/common/services/cloudinary.service';
-import dotenv from 'dotenv';
+import { CreatePasswordDto } from './dto/create-password.dto';
+import { LoginDto } from './dto/login-dto';
 
 dotenv.config();
 const FRONTEND_URL = process.env.FRONTEND_URL;
@@ -63,7 +62,7 @@ export class AuthService {
     const user = await this.userService.create({
       ...createUserDto,
       password: null,
-      isActive: false,
+      isActivated: false,
       passwordResetToken: token,
       passwordResetExpires: expires,
       user_role: createUserDto.user_role || Role.USER,
@@ -113,7 +112,7 @@ export class AuthService {
 
     // Hash and update password
     user.password = await bcrypt.hash(password, 10);
-    user.isActive = true;
+    user.isActivated = true;
     user.passwordResetToken = null;
     user.passwordResetExpires = null;
 
@@ -125,9 +124,9 @@ export class AuthService {
   async login(loginDto: LoginDto) {
     const user = await this.userService.findByEmail(loginDto.email);
     if (!user) throw new UnauthorizedException('Invalid credentials');
-    if (!user.isActive)
+    if (!user.isActive) throw new ForbiddenException('Account not found');
+    if (!user.isActivated)
       throw new ForbiddenException('Account not activated yet');
-
     const isMatch = await bcrypt.compare(
       loginDto.password,
       user.password || '',
@@ -220,7 +219,7 @@ export class AuthService {
   }
 
   //logout
-  async logout(userId: string) {
+  logout(userId: string) {
     return { message: 'User logged out successfully' };
   }
 }
