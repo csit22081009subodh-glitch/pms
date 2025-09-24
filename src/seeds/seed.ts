@@ -43,7 +43,11 @@ async function seedUsers() {
       where: { email: user.email },
     });
 
-    if (!existingUser) {
+    if (existingUser) {
+      // Merge updates into the existing entity
+      dataSource.manager.merge(User, existingUser, user);
+      await dataSource.manager.save(User, existingUser);
+    } else {
       await dataSource.manager.save(User, user);
     }
   }

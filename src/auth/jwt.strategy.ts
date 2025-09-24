@@ -1,12 +1,14 @@
 import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
-import { ConfigService } from '@nestjs/config';
 
 interface JwtPayload {
   user_id: string;
   email: string;
   role: string;
+  first_name: string;
+  last_name: string;
 }
 
 @Injectable()
@@ -19,12 +21,14 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  async validate(payload: JwtPayload) {
+  validate(payload: JwtPayload) {
     // console.log('JWT Payload:', payload);
     return {
       user_id: payload.user_id,
       email: payload.email,
       role: payload.role,
+      first_name: payload.first_name,
+      last_name: payload.last_name,
     };
   }
 }

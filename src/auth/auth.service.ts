@@ -137,6 +137,8 @@ export class AuthService {
       user_id: user.user_id,
       email: user.email,
       role: user.user_role,
+      first_name: user.first_name,
+      last_name: user.last_name,
     };
 
     // Sign token using JwtModule with the same secret
@@ -145,9 +147,8 @@ export class AuthService {
     return {
       access_token: token,
       user: {
-        id: user.user_id,
-        email: user.email,
-        role: user.user_role,
+        ...payload,
+        id: payload.user_id,
       },
     };
   }
@@ -172,8 +173,7 @@ export class AuthService {
     const updatedUser = await this.userService.update(user.user_id, user);
 
     // Exclude password from response
-    const { password, ...userWithoutPassword } = updatedUser;
-    return userWithoutPassword;
+    return updatedUser;
   }
 
   //forgot password
@@ -220,6 +220,7 @@ export class AuthService {
 
   //logout
   logout(userId: string) {
+    console.log(userId);
     return { message: 'User logged out successfully' };
   }
 }
