@@ -10,7 +10,7 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { GetUser } from 'src/auth/decorators/getuser.decorator';
 import { Roles } from 'src/auth/decorators/roles.decorators';
 import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
@@ -19,6 +19,7 @@ import { PaginationQueryDto } from 'src/common/pagination/dto/pagination-query.d
 import { AssignTaskDto } from './dto/assign-task.dto';
 import { ChangeStatusDto } from './dto/change-status.dto';
 import { CreateTaskDto } from './dto/create-task.dto';
+import { TaskResponseDto } from './dto/task-response.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
 import { TasksService } from './tasks.service';
 
@@ -78,8 +79,19 @@ export class TasksController {
   }
 
   // Get single task
+  // @Get(':taskId')
+  // findOne(@Param('taskId', new ParseUUIDPipe()) taskId: string) {
+  //   return this.tasksService.findOne(taskId);
+  // }
+
   @Get(':taskId')
-  findOne(@Param('taskId', new ParseUUIDPipe()) taskId: string) {
+  @ApiOkResponse({
+    type: TaskResponseDto,
+    description: 'Task with project, assignee (with role), subtasks',
+  })
+  async findOne(
+    @Param('taskId', new ParseUUIDPipe()) taskId: string,
+  ): Promise<TaskResponseDto> {
     return this.tasksService.findOne(taskId);
   }
 
