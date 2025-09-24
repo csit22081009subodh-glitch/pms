@@ -15,6 +15,7 @@ import { Between, IsNull, Not, Repository } from 'typeorm';
 import { AssignTaskDto } from './dto/assign-task.dto';
 import { ChangeStatusDto } from './dto/change-status.dto';
 import { CreateTaskDto } from './dto/create-task.dto';
+import { TaskResponseDto } from './dto/task-response.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
 import { Task } from './entities/task.entity';
 
@@ -29,6 +30,45 @@ export class TasksService {
     private readonly worklogRepo: Repository<Worklog>,
     private readonly pagination: PaginationProvider,
   ) {}
+  // PRIVATE: always return entity for internal use
+  private async findOneEntity(
+    taskId: string,
+    includeDeleted = false,
+  ): Promise<Task> {
+    const task = await this.taskRepo.findOne({
+      where: { task_id: taskId },
+      relations: [
+        'project',
+        'project.members',
+        'project.members.user',
+        'assignee',
+        'subtasks',
+        'worklogs',
+      ],
+      withDeleted: includeDeleted,
+    });
+    if (!task) throw new NotFoundException('Task not found');
+    return task;
+  }
+
+  // PUBLIC: controller-facing, returns DTO
+  async findOne(
+    taskId: string,
+    includeDeleted = false,
+  ): Promise<TaskResponseDto> {
+    const task = await this.findOneEntity(taskId, includeDeleted);
+
+    const assigneeRole = task.project?.members?.find(
+      (m) => m.user?.user_id === task.assignee?.user_id,
+    )?.role;
+
+    return {
+      ...task,
+      assignee: task.assignee
+        ? { ...task.assignee, role_in_project: assigneeRole ?? null }
+        : null,
+    };
+  }
 
   async create(dto: CreateTaskDto, creatorId?: string): Promise<Task> {
     const project = await this.projectRepo.findOneBy({
@@ -126,21 +166,11 @@ export class TasksService {
     return this.pagination.paginate(dto, { qb });
   }
 
-  async findOne(taskId: string, includeDeleted = false): Promise<Task> {
-    const task = await this.taskRepo.findOne({
-      where: { task_id: taskId },
-      relations: ['project', 'assignee', 'subtasks', 'worklogs'],
-      withDeleted: includeDeleted,
-    });
-    if (!task) throw new NotFoundException('Task not found');
-    return task;
-  }
-
   async update(
     taskId: string,
     dto: UpdateTaskDto & { order_index?: number },
   ): Promise<Task> {
-    const task = await this.findOne(taskId);
+    const task = await this.findOneEntity(taskId);
 
     if (dto.projectId !== undefined && dto.projectId !== null) {
       const project = await this.projectRepo.findOneBy({
@@ -203,7 +233,7 @@ export class TasksService {
   }
 
   async assign(taskId: string, dto: AssignTaskDto): Promise<Task> {
-    const task = await this.findOne(taskId);
+    const task = await this.findOneEntity(taskId);
     const user = await this.userRepo.findOneBy({ user_id: dto.assignedToId });
     if (!user) throw new NotFoundException('User not found');
     task.assignee = user;
@@ -216,7 +246,7 @@ export class TasksService {
     actorUserId?: string,
     actorRoles?: string[],
   ): Promise<Task> {
-    const task = await this.findOne(taskId);
+    const task = await this.findOneEntity(taskId);
     const isAssigned = task.assignee?.user_id === actorUserId;
     const isAdminLike =
       actorRoles?.includes('ADMIN') || actorRoles?.includes('MANAGER');
