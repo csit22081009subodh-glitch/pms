@@ -84,4 +84,7 @@ export class Task {
 
   @DeleteDateColumn({ type: 'timestamptz', nullable: true })
   deleted_at?: Date | null;
+
+  @Column({ type: 'boolean', default: true })
+  is_available: boolean;
 }

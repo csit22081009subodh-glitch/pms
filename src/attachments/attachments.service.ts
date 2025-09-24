@@ -6,7 +6,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Role } from 'src/common/enums/user.role.enum';
 import { CloudinaryService } from 'src/common/services/cloudinary.service';
-import { Repository } from 'typeorm';
+import { IsNull, Repository } from 'typeorm';
 import { Subtask } from '../subtasks/entities/subtask.entity';
 import { User } from '../user/entities/user.entity';
 import { Attachment } from './entities/attachment.entity';
@@ -58,7 +58,7 @@ export class AttachmentsService {
       throw new ForbiddenException('Not allowed to attach files here');
     }
     const uploader = await this.users.findOne({
-      where: { user_id: actor.user_id },
+      where: { user_id: actor.user_id, isActive: true },
     });
     if (!uploader) throw new NotFoundException('Uploader not found');
 
@@ -85,7 +85,11 @@ export class AttachmentsService {
    */
   async findBySubtask(subtask_id: string) {
     return this.repo.find({
-      where: { subtask: { subtask_id } },
+      where: {
+        subtask_id,
+        deleted_at: IsNull(),
+        is_available: true,
+      },
       relations: ['uploaded_by'],
       order: { created_at: 'DESC' },
     });
@@ -109,7 +113,10 @@ export class AttachmentsService {
     }
 
     await this.cloudinary.deleteFile(attachment.cloud_public_id);
-    await this.repo.delete({ attachment_id });
+    attachment.is_available = false;
+    attachment.deleted_at = new Date();
+    await this.repo.save(attachment);
+
     return { success: true };
   }
 }

@@ -78,13 +78,17 @@ export class TasksService {
 
     let assignee: User | null = null;
     if (dto.assignedToId) {
-      assignee = await this.userRepo.findOneBy({ user_id: dto.assignedToId });
+      assignee = await this.userRepo.findOne({
+        where: { user_id: dto.assignedToId, isActive: true },
+      });
       if (!assignee) throw new NotFoundException('Assigned user not found');
     }
 
     let owner: User | null = null;
     if (creatorId) {
-      owner = await this.userRepo.findOneBy({ user_id: creatorId });
+      owner = await this.userRepo.findOne({
+        where: { user_id: creatorId, isActive: true },
+      });
       if (!owner) throw new NotFoundException('Creator user not found');
     }
 
@@ -145,7 +149,12 @@ export class TasksService {
     const qb = this.taskRepo
       .createQueryBuilder('t')
       .leftJoinAndSelect('t.assignee', 'assignee')
-      .leftJoinAndSelect('t.subtasks', 'subtasks')
+      .leftJoinAndSelect('t.owner', 'owner')
+      .leftJoinAndSelect(
+        't.subtasks',
+        'subtasks',
+        'subtasks.deleted_at IS NULL AND subtasks.is_available = true',
+      )
       .where('t.project_id = :pid', { pid: projectId })
       .andWhere('t.deleted_at IS NULL');
 
@@ -159,7 +168,12 @@ export class TasksService {
     const qb = this.taskRepo
       .createQueryBuilder('t')
       .leftJoinAndSelect('t.project', 'project')
-      .leftJoinAndSelect('t.subtasks', 'subtasks')
+      .leftJoinAndSelect('t.owner', 'owner')
+      .leftJoinAndSelect(
+        't.subtasks',
+        'subtasks',
+        'subtasks.deleted_at IS NULL AND subtasks.is_available = true',
+      )
       .where('t.assigned_to_id = :uid', { uid: userId })
       .andWhere('t.deleted_at IS NULL');
 
@@ -184,8 +198,8 @@ export class TasksService {
       if (dto.assignedToId === null) {
         task.assignee = null;
       } else {
-        const user = await this.userRepo.findOneBy({
-          user_id: dto.assignedToId,
+        const user = await this.userRepo.findOne({
+          where: { user_id: dto.assignedToId, isActive: true },
         });
         if (!user) throw new NotFoundException('Assigned user not found');
         task.assignee = user;
@@ -207,10 +221,11 @@ export class TasksService {
     return this.taskRepo.save(task);
   }
 
-  async remove(taskId: string): Promise<void> {
+  async remove(taskId: string) {
     const exists = await this.taskRepo.findOneBy({ task_id: taskId });
     if (!exists) throw new NotFoundException('Task not found');
     await this.taskRepo.softDelete({ task_id: taskId });
+    return { id: taskId, status: 'archived' as const };
   }
 
   async restore(taskId: string): Promise<void> {
@@ -234,7 +249,9 @@ export class TasksService {
 
   async assign(taskId: string, dto: AssignTaskDto): Promise<Task> {
     const task = await this.findOneEntity(taskId);
-    const user = await this.userRepo.findOneBy({ user_id: dto.assignedToId });
+    const user = await this.userRepo.findOne({
+      where: { user_id: dto.assignedToId, isActive: true },
+    });
     if (!user) throw new NotFoundException('User not found');
     task.assignee = user;
     return this.taskRepo.save(task);

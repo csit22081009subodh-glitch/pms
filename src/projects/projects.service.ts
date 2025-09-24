@@ -120,7 +120,9 @@ export class ProjectsService {
 
     // Resolve owner: prefer dto.ownerUserId, else the current admin
     const ownerId = dto.ownerUserId ?? currentUser.user_id;
-    const owner = await this.users.findOne({ where: { user_id: ownerId } });
+    const owner = await this.users.findOne({
+      where: { user_id: ownerId, isActive: true },
+    });
     if (!owner) throw new BadRequestException('Owner user not found');
 
     const start = parseDateOrNull(dto.start_date);
@@ -226,7 +228,7 @@ export class ProjectsService {
 
     if (dto.ownerUserId) {
       const newOwner = await this.users.findOne({
-        where: { user_id: dto.ownerUserId },
+        where: { user_id: dto.ownerUserId, isActive: true },
       });
       if (!newOwner) throw new BadRequestException('New owner not found');
       existing.owner = newOwner;
@@ -291,7 +293,10 @@ export class ProjectsService {
     const project = await this.projects.findOne({ where: { project_id } });
     if (!project) throw new NotFoundException('Project not found');
 
-    const user = await this.users.findOne({ where: { user_id: m.user_id } });
+    const user = await this.users.findOne({
+      where: { user_id: m.user_id, isActive: true },
+    });
+
     if (!user) throw new NotFoundException('User not found');
 
     const member = this.projectMembers.create({
