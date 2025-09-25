@@ -62,4 +62,8 @@ export class CreateSubtaskDto {
   @IsOptional()
   @IsEnum(TaskStatus)
   status?: TaskStatus;
+
+  @ApiPropertyOptional({ type: 'string', format: 'binary', isArray: true })
+  @IsOptional()
+  files?: any;
 }
