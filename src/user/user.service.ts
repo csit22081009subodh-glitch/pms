@@ -69,9 +69,7 @@ export class UserService {
     if (!user) {
       throw new NotFoundException(`User not found`);
     }
-
-    await this.userRepository.save(user);
-
+    await this.userRepository.softDelete(user.user_id);
     return { message: `User Deleted successfully` };
   }
 }
