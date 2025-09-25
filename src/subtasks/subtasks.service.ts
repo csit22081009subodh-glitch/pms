@@ -90,13 +90,13 @@ export class SubtasksService {
     });
 
     const reporter = await this.users.findOne({
-      where: { user_id: actor.user_id, isActive: true },
+      where: { user_id: actor.user_id },
     });
     subtask.reporter = reporter ?? null;
 
     if (dto.assignee_id) {
       const assignee = await this.users.findOne({
-        where: { user_id: dto.assignee_id, isActive: true },
+        where: { user_id: dto.assignee_id },
       });
       if (!assignee) throw new NotFoundException('Assignee not found');
       subtask.assignee = assignee;

@@ -19,7 +19,6 @@ async function seedUsers() {
       user_role: Role.ADMIN,
       isActive: true,
       profileImage: 'https://avatar.iran.liara.run/public/20',
-      isActivated: true,
     },
     {
       first_name: 'John',
@@ -33,7 +32,6 @@ async function seedUsers() {
       user_role: Role.USER,
       isActive: true,
       profileImage: 'https://avatar.iran.liara.run/public/30',
-      isActivated: true,
     },
   ];
 
@@ -41,13 +39,10 @@ async function seedUsers() {
     // check if user already exists by email
     const existingUser = await dataSource.manager.findOne(User, {
       where: { email: user.email },
+      withDeleted: true,
     });
 
-    if (existingUser) {
-      // Merge updates into the existing entity
-      dataSource.manager.merge(User, existingUser, user);
-      await dataSource.manager.save(User, existingUser);
-    } else {
+    if (!existingUser) {
       await dataSource.manager.save(User, user);
     }
   }

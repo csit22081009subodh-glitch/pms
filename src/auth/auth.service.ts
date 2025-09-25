@@ -62,7 +62,7 @@ export class AuthService {
     const user = await this.userService.create({
       ...createUserDto,
       password: null,
-      isActivated: false,
+      isActive: false,
       passwordResetToken: token,
       passwordResetExpires: expires,
       user_role: createUserDto.user_role || Role.USER,
@@ -112,7 +112,7 @@ export class AuthService {
 
     // Hash and update password
     user.password = await bcrypt.hash(password, 10);
-    user.isActivated = true;
+    user.isActive = true;
     user.passwordResetToken = null;
     user.passwordResetExpires = null;
 
@@ -124,8 +124,8 @@ export class AuthService {
   async login(loginDto: LoginDto) {
     const user = await this.userService.findByEmail(loginDto.email);
     if (!user) throw new UnauthorizedException('Invalid credentials');
-    if (!user.isActive) throw new ForbiddenException('Account not found');
-    if (!user.isActivated)
+
+    if (!user.isActive)
       throw new ForbiddenException('Account not activated yet');
     const isMatch = await bcrypt.compare(
       loginDto.password,
