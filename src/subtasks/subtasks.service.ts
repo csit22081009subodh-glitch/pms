@@ -120,7 +120,31 @@ export class SubtasksService {
   /**
    * Admin updates subtask
    */
-  async update(subtask_id: string, dto: UpdateSubtaskDto, actor: JwtUser) {
+  // async update(subtask_id: string, dto: UpdateSubtaskDto, actor: JwtUser) {
+  //   if (actor.role !== Role.ADMIN) {
+  //     throw new ForbiddenException('Only admins can update subtasks');
+  //   }
+
+  //   const subtask = await this.repo.findOne({ where: { subtask_id } });
+  //   if (!subtask) throw new NotFoundException('Subtask not found');
+
+  //   Object.assign(subtask, {
+  //     ...dto,
+  //     start_date: dto.start_date
+  //       ? new Date(dto.start_date)
+  //       : subtask.start_date,
+  //     end_date: dto.end_date ? new Date(dto.end_date) : subtask.end_date,
+  //   });
+
+  //   return this.repo.save(subtask);
+  // }
+
+  async update(
+    subtask_id: string,
+    dto: UpdateSubtaskDto,
+    actor: JwtUser,
+    files?: Express.Multer.File[],
+  ) {
     if (actor.role !== Role.ADMIN) {
       throw new ForbiddenException('Only admins can update subtasks');
     }
@@ -136,7 +160,20 @@ export class SubtasksService {
       end_date: dto.end_date ? new Date(dto.end_date) : subtask.end_date,
     });
 
-    return this.repo.save(subtask);
+    const saved = await this.repo.save(subtask);
+
+    // 🔹 handle file uploads (optional)
+    if (files?.length) {
+      for (const file of files) {
+        await this.attachmentsService.uploadToSubtask(
+          saved.subtask_id,
+          file,
+          actor,
+        );
+      }
+    }
+
+    return this.findOne(saved.subtask_id, actor);
   }
 
   /**
