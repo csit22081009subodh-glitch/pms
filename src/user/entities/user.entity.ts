@@ -6,6 +6,7 @@ import { Subtask } from '../../subtasks/entities/subtask.entity';
 
 import {
   Column,
+  DeleteDateColumn,
   Entity,
   JoinColumn,
   ManyToOne,
@@ -112,4 +113,11 @@ export class User {
 
   @OneToMany(() => Comment, (c) => c.author)
   comments?: Comment[];
+
+  @DeleteDateColumn({
+    type: 'timestamptz',
+    default: () => 'CURRENT_TIMESTAMP',
+    nullable: true,
+  })
+  deleteAt: Date | null;
 }
