@@ -109,6 +109,7 @@ export class SubtasksController {
           nullable: true,
         },
       },
+      required: [],
     },
   })
   update(
