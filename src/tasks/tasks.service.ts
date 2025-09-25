@@ -79,7 +79,7 @@ export class TasksService {
     let assignee: User | null = null;
     if (dto.assignedToId) {
       assignee = await this.userRepo.findOne({
-        where: { user_id: dto.assignedToId, isActive: true },
+        where: { user_id: dto.assignedToId },
       });
       if (!assignee) throw new NotFoundException('Assigned user not found');
     }
@@ -87,7 +87,7 @@ export class TasksService {
     let owner: User | null = null;
     if (creatorId) {
       owner = await this.userRepo.findOne({
-        where: { user_id: creatorId, isActive: true },
+        where: { user_id: creatorId },
       });
       if (!owner) throw new NotFoundException('Creator user not found');
     }
@@ -199,7 +199,7 @@ export class TasksService {
         task.assignee = null;
       } else {
         const user = await this.userRepo.findOne({
-          where: { user_id: dto.assignedToId, isActive: true },
+          where: { user_id: dto.assignedToId },
         });
         if (!user) throw new NotFoundException('Assigned user not found');
         task.assignee = user;
@@ -250,7 +250,7 @@ export class TasksService {
   async assign(taskId: string, dto: AssignTaskDto): Promise<Task> {
     const task = await this.findOneEntity(taskId);
     const user = await this.userRepo.findOne({
-      where: { user_id: dto.assignedToId, isActive: true },
+      where: { user_id: dto.assignedToId },
     });
     if (!user) throw new NotFoundException('User not found');
     task.assignee = user;

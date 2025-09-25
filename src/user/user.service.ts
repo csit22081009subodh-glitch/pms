@@ -17,19 +17,12 @@ export class UserService {
   async findByEmail(email: string): Promise<User | null> {
     return this.userRepository.findOne({
       where: { email, isActive: true },
-      select: [
-        'user_id',
-        'email',
-        'password',
-        'user_role',
-        'isActive',
-        'isActivated',
-      ], // include password!
+      select: ['user_id', 'email', 'password', 'user_role', 'isActive'], // include password!
     });
   }
   //fund all users
   async findAll(): Promise<User[]> {
-    return this.userRepository.find({ where: { isActive: true } });
+    return this.userRepository.find();
   }
 
   //update user
@@ -52,13 +45,13 @@ export class UserService {
 
   //find by number
   async findByNumber(phone: string): Promise<User | null> {
-    return this.userRepository.findOne({ where: { phone, isActive: true } });
+    return this.userRepository.findOne({ where: { phone } });
   }
   //find by id
 
   async findById(userId: string): Promise<User> {
     const user = await this.userRepository.findOne({
-      where: { user_id: userId, isActive: true },
+      where: { user_id: userId },
     });
     // console.log(user);
 
@@ -77,22 +70,8 @@ export class UserService {
       throw new NotFoundException(`User not found`);
     }
 
-    user.isActive = false;
     await this.userRepository.save(user);
 
     return { message: `User Deleted successfully` };
-  }
-
-  //restore user if requirement arise
-  async restore(id: string): Promise<{ message: string }> {
-    const user = await this.userRepository.findOne({
-      where: { user_id: id },
-    });
-    if (!user) throw new NotFoundException('User not found');
-
-    user.isActive = true;
-    await this.userRepository.save(user);
-
-    return { message: `User restored successfully` };
   }
 }

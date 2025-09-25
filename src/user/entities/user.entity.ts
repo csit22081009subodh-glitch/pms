@@ -77,10 +77,7 @@ export class User {
   profileImage: string;
 
   @Column({ type: 'boolean', default: false })
-  isActivated: boolean; //for password
-
-  @Column({ type: 'boolean', default: true })
-  isActive: boolean; //for soft delete
+  isActive: boolean; //for password
 
   // Relations
   @OneToMany(() => Project, (p) => p.owner)
@@ -116,8 +113,7 @@ export class User {
 
   @DeleteDateColumn({
     type: 'timestamptz',
-    default: () => 'CURRENT_TIMESTAMP',
     nullable: true,
   })
-  deleteAt: Date | null;
+  deletedAt: Date | null;
 }

@@ -58,7 +58,7 @@ export class AttachmentsService {
       throw new ForbiddenException('Not allowed to attach files here');
     }
     const uploader = await this.users.findOne({
-      where: { user_id: actor.user_id, isActive: true },
+      where: { user_id: actor.user_id },
     });
     if (!uploader) throw new NotFoundException('Uploader not found');
 
