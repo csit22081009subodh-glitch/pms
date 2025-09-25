@@ -75,15 +75,49 @@ export class SubtasksController {
   }
 
   /** Update an existing subtask (Admin only) */
+  // @Patch(':subtask_id')
+  // @Roles(Role.ADMIN)
+  // @ApiOperation({ summary: 'Update subtask (Admin only)' })
+  // update(
+  //   @Param('subtask_id') subtask_id: string,
+  //   @Body() dto: UpdateSubtaskDto,
+  //   @GetUser() actor: JwtUser,
+  // ) {
+  //   return this.service.update(subtask_id, dto, actor);
+  // }
+
   @Patch(':subtask_id')
   @Roles(Role.ADMIN)
+  @UseInterceptors(FilesInterceptor('files'))
   @ApiOperation({ summary: 'Update subtask (Admin only)' })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    description: 'Update subtask with optional file attachments',
+    schema: {
+      type: 'object',
+      properties: {
+        title: { type: 'string' },
+        description: { type: 'string' },
+        assignee_id: { type: 'string', format: 'uuid' },
+        reporter_id: { type: 'string', format: 'uuid' },
+        start_date: { type: 'string', format: 'date-time' },
+        end_date: { type: 'string', format: 'date-time' },
+        status: { type: 'string', enum: Object.values(TaskStatus) },
+        files: {
+          type: 'array',
+          items: { type: 'string', format: 'binary' },
+          nullable: true,
+        },
+      },
+    },
+  })
   update(
     @Param('subtask_id') subtask_id: string,
     @Body() dto: UpdateSubtaskDto,
     @GetUser() actor: JwtUser,
+    @UploadedFiles() files: Express.Multer.File[],
   ) {
-    return this.service.update(subtask_id, dto, actor);
+    return this.service.update(subtask_id, dto, actor, files);
   }
 
   /** Delete a subtask (Admin only) */
