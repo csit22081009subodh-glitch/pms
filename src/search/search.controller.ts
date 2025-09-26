@@ -12,4 +12,10 @@ export class SearchController {
   searchProjects(@Query() dto: SearchQueryDto) {
     return this.searchService.searchProjects(dto);
   }
+
+  @Get('users')
+  @ApiOperation({ summary: 'Search users' })
+  searchUsers(@Query() dto: SearchQueryDto) {
+    return this.searchService.searchUsers(dto);
+  }
 }

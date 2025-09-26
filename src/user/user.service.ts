@@ -1,5 +1,8 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { PaginationQueryDto } from 'src/common/pagination/dto/pagination-query.dto';
+import { Paginated } from 'src/common/pagination/interface/paginated.interface';
+import { PaginationProvider } from 'src/common/pagination/service/pagination.provider';
 import { Repository } from 'typeorm';
 import { User } from './entities/user.entity';
 
@@ -7,6 +10,7 @@ import { User } from './entities/user.entity';
 export class UserService {
   constructor(
     @InjectRepository(User) private userRepository: Repository<User>,
+    private readonly pagination: PaginationProvider,
   ) {}
   //create user
   async create(data: Partial<User>): Promise<User> {
@@ -71,5 +75,17 @@ export class UserService {
     }
     await this.userRepository.softDelete(user.user_id);
     return { message: `User Deleted successfully` };
+  }
+
+  //pagination on user
+  async findPaginated(dto: PaginationQueryDto): Promise<Paginated<User>> {
+    return this.pagination.paginate<User>(dto, {
+      repository: this.userRepository,
+      search: {
+        columns: ['first_name', 'last_name', 'email', 'phone'],
+        term: dto.q,
+      },
+      maxLimit: 100,
+    });
   }
 }
