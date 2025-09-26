@@ -14,6 +14,7 @@ import { ApiBearerAuth, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { GetUser } from 'src/auth/decorators/getuser.decorator';
 import { Roles } from 'src/auth/decorators/roles.decorators';
 import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
+import { RolesGuard } from 'src/auth/guards/roles.guard';
 import { Role } from 'src/common/enums/user.role.enum';
 import { PaginationQueryDto } from 'src/common/pagination/dto/pagination-query.dto';
 import { AssignTaskDto } from './dto/assign-task.dto';
@@ -21,8 +22,8 @@ import { ChangeStatusDto } from './dto/change-status.dto';
 import { CreateTaskDto } from './dto/create-task.dto';
 import { TaskResponseDto } from './dto/task-response.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
-import { TasksService } from './tasks.service';
 import { Task } from './entities/task.entity';
+import { TasksService } from './tasks.service';
 
 type JwtUser = {
   user_id: string;
@@ -42,6 +43,7 @@ export class TasksController {
   }
   // Create task (ADMIN only)
   @Post()
+  @UseGuards(RolesGuard)
   @Roles(Role.ADMIN)
   async create(@Body() dto: CreateTaskDto, @GetUser() user: JwtUser) {
     return this.tasksService.create(dto, user.user_id);
@@ -63,6 +65,7 @@ export class TasksController {
   }
 
   // Deleted tasks for a project (ADMIN)
+  @UseGuards(RolesGuard)
   @Roles(Role.ADMIN)
   @Get('project/:projectId/trash')
   findDeletedByProject(
@@ -101,6 +104,7 @@ export class TasksController {
   }
 
   // Update task (ADMIN)
+  @UseGuards(RolesGuard)
   @Roles(Role.ADMIN)
   @Patch(':taskId')
   update(
@@ -111,6 +115,7 @@ export class TasksController {
   }
 
   // Assign task (ADMIN)
+  @UseGuards(RolesGuard)
   @Roles(Role.ADMIN)
   @Patch(':taskId/assign')
   assign(
@@ -134,6 +139,7 @@ export class TasksController {
   }
 
   // Soft delete (ADMIN)
+  @UseGuards(RolesGuard)
   @Roles(Role.ADMIN)
   @Delete(':taskId')
   softDelete(@Param('taskId', new ParseUUIDPipe()) taskId: string) {
@@ -141,6 +147,7 @@ export class TasksController {
   }
 
   // Restore (ADMIN)
+  @UseGuards(RolesGuard)
   @Roles(Role.ADMIN)
   @Patch(':taskId/restore')
   restore(@Param('taskId', new ParseUUIDPipe()) taskId: string) {
@@ -148,6 +155,7 @@ export class TasksController {
   }
 
   // Hard delete (ADMIN)
+  @UseGuards(RolesGuard)
   @Roles(Role.ADMIN)
   @Delete(':taskId/hard')
   hardDelete(@Param('taskId', new ParseUUIDPipe()) taskId: string) {
