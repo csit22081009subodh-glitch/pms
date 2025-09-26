@@ -17,6 +17,7 @@ import { APP_INTERCEPTOR } from '@nestjs/core';
 import { join } from 'path';
 import { PaginationModule } from './common/pagination/pagination.module';
 import { NotificationModule } from './notification/notification.module';
+import { PerformanceModule } from './performance/performance.module';
 import { SearchModule } from './search/search.module';
 import { WorklogsModule } from './worklogs/worklogs.module';
 
@@ -74,6 +75,7 @@ import { WorklogsModule } from './worklogs/worklogs.module';
     CommentsModule,
     NotificationModule,
     SearchModule,
+    PerformanceModule,
   ],
   providers: [
     {
