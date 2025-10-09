@@ -154,13 +154,13 @@ export class ProjectsService {
       }
     }
 
-    // 🔔 Notify owner
+    //  Notify owner
     await this.notificationService.notifyUser(
       owner,
       `You are assigned as OWNER of project: ${saved.title}`,
     );
 
-    // 🔔 Notify all team members
+    //  Notify all team members
     if (dto.members?.length) {
       const memberIds = dto.members.map((m) => m.user_id);
       const members = await this.users.find({
