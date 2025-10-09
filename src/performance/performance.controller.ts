@@ -18,4 +18,9 @@ export class PerformanceController {
   async getProjectStats(): Promise<StatusStatsDto[]> {
     return this.performanceService.getProjectStatusStats();
   }
+
+  @Get('task-stats')
+  async getTaskStats(): Promise<StatusStatsDto[]> {
+    return this.performanceService.getTaskStatusStats();
+  }
 }
