@@ -21,17 +21,26 @@ export class NotificationService {
     this.notificationGateway.sendNotification(user.user_id, message);
     return notification;
   }
-
-  async getUserNotifications(userId: string) {
-    return this.notificationRepo.find({
-      where: { user: { user_id: userId } },
-      order: { createdAt: 'DESC' },
-      relations: ['user'],
-    });
-  }
+  //todo: mark as read all
 
   async markAsRead(notificationId: string) {
     await this.notificationRepo.update(notificationId, { isRead: true });
     return { success: true };
+  }
+
+  async getUserNotifications(userId: string) {
+    // Fetch notifications first
+    const notifications = await this.notificationRepo.find({
+      where: { user: { user_id: userId } },
+      order: { createdAt: 'DESC' },
+      relations: ['user'],
+    });
+
+    await this.notificationRepo.update(
+      { user: { user_id: userId }, isRead: false },
+      { isRead: true },
+    );
+
+    return notifications;
   }
 }
