@@ -78,4 +78,31 @@ export class PerformanceService {
 
     return stats;
   }
+
+  async getTaskStatusStats(): Promise<StatusStatsDto[]> {
+    const total = await this.taskRepo.count();
+    if (total === 0) return [];
+
+    const statuses = [
+      TaskStatus.COMPLETED,
+      TaskStatus.ON_HOLD,
+      TaskStatus.ON_PROGRESS,
+      TaskStatus.PENDING,
+    ];
+
+    const stats: StatusStatsDto[] = [];
+
+    for (const s of statuses) {
+      const count = await this.taskRepo.count({
+        where: { status: s },
+      });
+      stats.push({
+        status: s,
+        count,
+        percentage: Math.round((count / total) * 100),
+      });
+    }
+
+    return stats;
+  }
 }
