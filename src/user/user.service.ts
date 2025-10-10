@@ -115,6 +115,8 @@ export class UserService {
       .andWhere('user.user_id != :userId', { userId })
       .getMany();
 
+    // if(!workedWithMembers) throw new NotFoundException("you have not worked with any member")
+
     // Group members by user_id and collect shared projects
     const map = new Map();
 
