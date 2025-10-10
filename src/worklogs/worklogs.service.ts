@@ -1,10 +1,12 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Between, Repository } from 'typeorm';
 import { calculateWorkingDays } from './utils/date.utils';
 import { Project } from 'src/projects/entities/project.entity';
 import { ProjectTarget } from 'src/projects/entities/project-target.entity';
 import { ProjectStatus } from 'src/common/enums/project.status.enum';
+import { Worklog } from './entities/worklog.entity';
+import { CreateWorklogDto } from './dto/create-worklog.dto';
 
 @Injectable()
 export class WorkLogService {
@@ -13,6 +15,8 @@ export class WorkLogService {
     private projectRepository: Repository<Project>,
     @InjectRepository(ProjectTarget)
     private readonly targetRepo: Repository<ProjectTarget>,
+    @InjectRepository(Worklog)
+    private readonly worklogRepo: Repository<Worklog>,
   ) {}
 
   async getProjectWorkingDays(projectId: string) {
@@ -74,5 +78,15 @@ export class WorkLogService {
             a.month.substring(0, 7) === t.month.toISOString().substring(0, 7),
         )?.count || 0,
     }));
+  }
+
+  async createWorklogNote(createWorklogDto: CreateWorklogDto) {
+    const notes = await this.worklogRepo.save(createWorklogDto);
+    return notes;
+  }
+
+  async getWorklogNotesByProject() {
+    const notes = await this.worklogRepo.find();
+    return notes;
   }
 }

@@ -63,4 +63,8 @@ export class UserController {
   findPaginated(@Query() dto: PaginationQueryDto): Promise<Paginated<User>> {
     return this.userService.findPaginated(dto);
   }
+  @Get('worked-with/:id')
+  getUsersWorkedWith(@Param('id') id: string): Promise<User[]> {
+    return this.userService.getWorkedWithMembers(id);
+  }
 }
