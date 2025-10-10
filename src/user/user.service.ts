@@ -5,11 +5,16 @@ import { Paginated } from 'src/common/pagination/interface/paginated.interface';
 import { PaginationProvider } from 'src/common/pagination/service/pagination.provider';
 import { Repository } from 'typeorm';
 import { User } from './entities/user.entity';
+import { Project } from 'src/projects/entities/project.entity';
+import { ProjectMember } from 'src/projects/entities/project-member.entity';
 
 @Injectable()
 export class UserService {
   constructor(
     @InjectRepository(User) private userRepository: Repository<User>,
+    @InjectRepository(Project) private projectRepository: Repository<Project>,
+    @InjectRepository(ProjectMember)
+    private projectMemberRepo: Repository<ProjectMember>,
     private readonly pagination: PaginationProvider,
   ) {}
   //create user
@@ -87,5 +92,55 @@ export class UserService {
       },
       maxLimit: 100,
     });
+  }
+
+  async getWorkedWithMembers(userId: string) {
+    if (!userId) throw new NotFoundException('User ID is required');
+
+    const userProjects = await this.projectMemberRepo.find({
+      where: { user: { user_id: userId } },
+      relations: ['project'],
+    });
+
+    const projectIds = userProjects.map((pm) => pm.project.project_id);
+
+    if (projectIds.length === 0) return [];
+
+    // Fetch members in those projects (excluding current user)
+    const workedWithMembers = await this.projectMemberRepo
+      .createQueryBuilder('pm')
+      .innerJoinAndSelect('pm.user', 'user')
+      .innerJoinAndSelect('pm.project', 'project')
+      .where('pm.project_id IN (:...projectIds)', { projectIds })
+      .andWhere('user.user_id != :userId', { userId })
+      .getMany();
+
+    // Group members by user_id and collect shared projects
+    const map = new Map();
+
+    for (const pm of workedWithMembers) {
+      const member = pm.user;
+      const project = pm.project;
+
+      if (!map.has(member.user_id)) {
+        map.set(member.user_id, {
+          id: member.user_id,
+          name: `${member.first_name} ${member.last_name}`,
+          email: member.email,
+          profileImage: member.profileImage,
+          designation: member.designation,
+          projectsWorkedTogether: [],
+        });
+      }
+
+      map.get(member.user_id).projectsWorkedTogether.push({
+        id: project.project_id,
+        title: project.title,
+        start_date: project.start_date,
+        end_date: project.end_date,
+      });
+    }
+
+    return Array.from(map.values());
   }
 }
