@@ -59,10 +59,11 @@ export class TasksController {
   }
 
   // Project board stats
-  @Get('project/:projectId/stats')
-  projectStats(@Param('projectId', new ParseUUIDPipe()) projectId: string) {
-    return this.tasksService.getProjectBoardStats(projectId);
-  }
+  //todo: enable when board feature is added
+  // @Get('project/:projectId/stats')
+  // projectStats(@Param('projectId', new ParseUUIDPipe()) projectId: string) {
+  //   return this.tasksService.getProjectBoardStats(projectId);
+  // }
 
   // Deleted tasks for a project (ADMIN)
   @UseGuards(RolesGuard)

@@ -280,65 +280,66 @@ export class TasksService {
   async getTimeSpentForTask(taskId: string): Promise<number> {
     const raw = await this.worklogRepo
       .createQueryBuilder('w')
-      .select('SUM(w.duration_minutes)', 'sum')
-      .where('w.task_id = :id', { id: taskId })
-      .andWhere('w.deleted_at IS NULL')
-      .getRawOne<{ sum?: string }>();
+      .innerJoin('w.task', 't')
+      .where('t.task_id = :taskId', { taskId })
+      .andWhere('w.deleted_at IS NULL') // <- remove this line if no soft delete
+      .select('COALESCE(SUM(w.minutes), 0)', 'sum')
+      .getRawOne<{ sum: string }>();
 
     return Number(raw?.sum ?? 0);
   }
 
-  async getProjectBoardStats(projectId: string) {
-    const timeRaw = await this.worklogRepo
-      .createQueryBuilder('w')
-      .select('SUM(w.duration_minutes)', 'totalMinutes')
-      .innerJoin('w.task', 't')
-      .where('t.project_id = :pid', { pid: projectId })
-      .andWhere('t.deleted_at IS NULL')
-      .andWhere('w.deleted_at IS NULL')
-      .getRawOne<{ totalMinutes?: string }>();
+  // async getProjectBoardStats(projectId: string) {
+  //   const timeRaw = await this.worklogRepo
+  //     .createQueryBuilder('w')
+  //     .select('SUM(w.duration_minutes)', 'totalMinutes')
+  //     .innerJoin('w.task', 't')
+  //     .where('t.project_id = :pid', { pid: projectId })
+  //     .andWhere('t.deleted_at IS NULL')
+  //     .andWhere('w.deleted_at IS NULL')
+  //     .getRawOne<{ totalMinutes?: string }>();
 
-    const totalMinutes = Number(timeRaw?.totalMinutes ?? 0);
+  //   const totalMinutes = Number(timeRaw?.totalMinutes ?? 0);
 
-    const statusesRaw = await this.taskRepo
-      .createQueryBuilder('t')
-      .select('t.status', 'status')
-      .addSelect('COUNT(*)', 'count')
-      .where('t.project_id = :pid', { pid: projectId })
-      .andWhere('t.deleted_at IS NULL')
-      .groupBy('t.status')
-      .getRawMany<{ status: string; count: string }>();
+  //   const statusesRaw = await this.taskRepo
+  //     .createQueryBuilder('t')
+  //     .select('t.status', 'status')
+  //     .addSelect('COUNT(*)', 'count')
+  //     .where('t.project_id = :pid', { pid: projectId })
+  //     .andWhere('t.deleted_at IS NULL')
+  //     .groupBy('t.status')
+  //     .getRawMany<{ status: string; count: string }>();
 
-    const statuses: Record<string, number> = {};
-    statusesRaw.forEach((r) => (statuses[r.status] = Number(r.count)));
+  //   const statuses: Record<string, number> = {};
+  //   statusesRaw.forEach((r) => (statuses[r.status] = Number(r.count)));
 
-    const now = new Date();
-    const next7 = new Date(now);
-    next7.setDate(now.getDate() + 7);
+  //   const now = new Date();
+  //   const next7 = new Date(now);
+  //   next7.setDate(now.getDate() + 7);
 
-    const upcomingWhere = {
-      project: { project_id: projectId },
-      due_date: Between(now, next7),
-      deleted_at: IsNull(),
-    };
+  //   const upcomingWhere = {
+  //     project: { project_id: projectId },
+  //     due_date: Between(now, next7),
+  //     deleted_at: IsNull(),
+  //   };
 
-    const overdueWhere = {
-      project: { project_id: projectId },
-      due_date: Between(new Date(0), now),
-      status: Not(TaskStatus.COMPLETED),
-      deleted_at: IsNull(),
-    };
+  //   const overdueWhere = {
+  //     project: { project_id: projectId },
+  //     due_date: Between(new Date(0), now),
+  //     status: Not(TaskStatus.COMPLETED),
+  //     deleted_at: IsNull(),
+  //   };
 
-    const upcoming = await this.taskRepo.count({ where: upcomingWhere });
-    const overdue = await this.taskRepo.count({ where: overdueWhere });
+  //   const upcoming = await this.taskRepo.count({ where: upcomingWhere });
+  //   const overdue = await this.taskRepo.count({ where: overdueWhere });
 
-    return {
-      timeSpentMinutes: totalMinutes,
-      statusCounts: statuses,
-      upcomingDeadlinesCount: upcoming,
-      overdueCount: overdue,
-    };
-  }
+  //   return {
+  //     timeSpentMinutes: totalMinutes,
+  //     statusCounts: statuses,
+  //     upcomingDeadlinesCount: upcoming,
+  //     overdueCount: overdue,
+  //   };
+  // }
 
   async findDeletedByProject(projectId: string): Promise<Task[]> {
     return this.taskRepo
