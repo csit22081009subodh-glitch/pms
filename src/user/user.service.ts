@@ -25,8 +25,8 @@ export class UserService {
   //find by email for password reset
   async findByEmail(email: string): Promise<User | null> {
     return this.userRepository.findOne({
-      where: { email, isActive: true },
-      select: ['user_id', 'email', 'password', 'user_role', 'isActive'], // include password!
+      where: { email },
+      select: ['user_id', 'email', 'password', 'user_role', 'isActive'],
     });
   }
   //fund all users
