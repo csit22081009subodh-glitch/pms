@@ -145,4 +145,23 @@ export class UserService {
 
     return Array.from(map.values());
   }
+
+  async findByEmailWithDeleted(email: string): Promise<User | null> {
+    return this.userRepository
+      .createQueryBuilder('user')
+      .withDeleted()
+      .where('user.email = :email', { email })
+      .select([
+        'user.user_id',
+        'user.email',
+        'user.user_role',
+        'user.isActive',
+        'user.deletedAt',
+      ])
+      .getOne();
+  }
+
+  async restore(userId: string): Promise<void> {
+    await this.userRepository.restore(userId);
+  }
 }

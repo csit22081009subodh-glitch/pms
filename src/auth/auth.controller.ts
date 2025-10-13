@@ -7,7 +7,13 @@ import {
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiBody, ApiConsumes, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiBody,
+  ApiConsumes,
+  ApiProperty,
+  ApiTags,
+} from '@nestjs/swagger';
 import { Role } from 'src/common/enums/user.role.enum';
 import { CreateUserDto } from 'src/user/dto/create-user.dto';
 import { User } from 'src/user/entities/user.entity';
@@ -23,6 +29,7 @@ import { ResetPasswordDto } from './dto/reset-password.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { last } from 'rxjs';
+import { RestoreUserDto } from './dto/restore.user.dto';
 
 @ApiTags('Auth')
 @Controller('auth')
@@ -90,5 +97,14 @@ export class AuthController {
   @Post('change-password')
   async chagePassword(@Body() changePasswordDto: ChangePasswordDto) {
     return this.authService.changePassword(changePasswordDto);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
+  @ApiBearerAuth()
+  @ApiProperty({ example: { email: 'hello@gmail.com' } })
+  @Post('restore-user')
+  async restoreUser(@Body() restoreUserDto: RestoreUserDto) {
+    return this.authService.restoreUser(restoreUserDto.email);
   }
 }

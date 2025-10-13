@@ -18,6 +18,7 @@ import { UserService } from 'src/user/user.service';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { CreatePasswordDto } from './dto/create-password.dto';
 import { LoginDto } from './dto/login-dto';
+import { th } from '@faker-js/faker';
 
 dotenv.config();
 const FRONTEND_URL = process.env.FRONTEND_URL;
@@ -58,6 +59,16 @@ export class AuthService {
     const token = randomBytes(32).toString('hex');
     const expires = new Date();
     expires.setHours(expires.getHours() + 1);
+
+    const userDelete = await this.userService.findByEmailWithDeleted(
+      createUserDto.email,
+    );
+
+    if (userDelete) {
+      throw new BadRequestException(
+        'Cannot invite a deleted user enter new email or resotre the user',
+      );
+    }
 
     const user = await this.userService.create({
       ...createUserDto,
@@ -222,5 +233,14 @@ export class AuthService {
   logout(userId: string) {
     console.log(userId);
     return { message: 'User logged out successfully' };
+  }
+
+  //for restoring user
+  async restoreUser(email: string) {
+    const user = await this.userService.findByEmailWithDeleted(email);
+    if (!user) throw new BadRequestException('No user found with this email');
+    if (!user.deletedAt) throw new BadRequestException('User is not deleted');
+    await this.userService.restore(user.user_id);
+    return { message: 'User restored successfully' };
   }
 }
