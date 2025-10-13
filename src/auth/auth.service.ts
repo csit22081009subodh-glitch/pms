@@ -66,7 +66,7 @@ export class AuthService {
 
     if (userDelete) {
       throw new BadRequestException(
-        'Cannot invite a deleted user enter new email',
+        'Cannot invite a deleted user enter new email or resotre the user',
       );
     }
 
