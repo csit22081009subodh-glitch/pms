@@ -18,7 +18,6 @@ import { UserService } from 'src/user/user.service';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { CreatePasswordDto } from './dto/create-password.dto';
 import { LoginDto } from './dto/login-dto';
-import { th } from '@faker-js/faker';
 
 dotenv.config();
 const FRONTEND_URL = process.env.FRONTEND_URL;

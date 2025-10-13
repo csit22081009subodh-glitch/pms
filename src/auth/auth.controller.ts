@@ -28,7 +28,6 @@ import { CreatePasswordDto } from './dto/create-password.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { last } from 'rxjs';
 import { RestoreUserDto } from './dto/restore.user.dto';
 
 @ApiTags('Auth')
