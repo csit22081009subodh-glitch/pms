@@ -48,7 +48,7 @@ export class UserService {
   //find for password reset token
   async findByPasswordResetToken(token: string) {
     return this.userRepository.findOne({
-      where: { passwordResetToken: token, isActive: true },
+      where: { passwordResetToken: token, isActive: false },
     });
   }
 
