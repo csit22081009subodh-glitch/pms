@@ -162,4 +162,19 @@ export class TasksController {
   hardDelete(@Param('taskId', new ParseUUIDPipe()) taskId: string) {
     return this.tasksService.hardRemove(taskId);
   }
+  // @Get('remaining/total-estimate')
+  // async sumTaskEstimate() {
+  //   return this.tasksService.sumAllTaskEstimate();
+  // }
+
+  // @Get('allTask/total-spent')
+  // async sumTaskSpent() {
+  //   return this.tasksService.TotalTimeOfCompletedTasks();
+  // }
+
+  // all task status count such as task completed and total estimate time
+  @Get('all/status-count')
+  async getStatusCount() {
+    return this.tasksService.CompletedTimeOfTaskAndEstimateTotalTime();
+  }
 }
