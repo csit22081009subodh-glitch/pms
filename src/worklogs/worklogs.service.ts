@@ -7,6 +7,8 @@ import { ProjectTarget } from 'src/projects/entities/project-target.entity';
 import { ProjectStatus } from 'src/common/enums/project.status.enum';
 import { Worklog } from './entities/worklog.entity';
 import { CreateWorklogDto } from './dto/create-worklog.dto';
+import { Task } from 'src/tasks/entities/task.entity';
+import { TaskStatus } from 'src/common/enums/task.status.enum';
 
 @Injectable()
 export class WorkLogService {
@@ -17,6 +19,8 @@ export class WorkLogService {
     private readonly targetRepo: Repository<ProjectTarget>,
     @InjectRepository(Worklog)
     private readonly worklogRepo: Repository<Worklog>,
+    @InjectRepository(Task)
+    private readonly taskRepo: Repository<Task>,
   ) {}
 
   async getProjectWorkingDays(projectId: string) {
@@ -105,5 +109,40 @@ export class WorkLogService {
   async getWorklogNotesByProject() {
     const notes = await this.worklogRepo.find();
     return notes;
+  }
+  async CompletedTimeOfTaskAndEstimateTotalTimeByUser(userId: string) {
+    const [completedRaw, allRaw] = await Promise.all([
+      this.taskRepo
+        .createQueryBuilder('t')
+        .select('SUM(t.estimate_minutes)', 'totalEstimate')
+        .where('t.status = :status', { status: TaskStatus.COMPLETED })
+        .andWhere('t.deleted_at IS NULL')
+        .andWhere('t.assignee.user_id = :userId', { userId })
+        .getRawOne(),
+
+      this.taskRepo
+        .createQueryBuilder('t')
+        .select('SUM(t.estimate_minutes)', 'totalEstimate')
+        .where('t.deleted_at IS NULL')
+        .andWhere('t.assignee.user_id = :userId', { userId })
+        .getRawOne(),
+    ]);
+
+    const completedTasksTime = Number(
+      (completedRaw as { totalEstimate?: string })?.totalEstimate ?? 0,
+    );
+    const allTasksEstimate = Number(
+      (allRaw as { totalEstimate?: string })?.totalEstimate ?? 0,
+    );
+
+    const completedPercentage =
+      allTasksEstimate > 0 ? (completedTasksTime / allTasksEstimate) * 100 : 0;
+
+    return {
+      userId,
+      completedTasksTime,
+      allTasksEstimate,
+      completedPercentage: Number(completedPercentage.toFixed(2)),
+    };
   }
 }
