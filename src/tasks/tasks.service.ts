@@ -354,4 +354,56 @@ export class TasksService {
   async findAllTasks(): Promise<Task[]> {
     return this.taskRepo.find({ where: { deleted_at: IsNull() } });
   }
+  async sumAllTaskEstimate() {
+    const raw = await this.taskRepo
+      .createQueryBuilder('t')
+      .select('SUM(t.estimate_minutes)', 'totalEstimate')
+      .where('t.deleted_at IS NULL')
+      .getRawOne();
+    return Number((raw as { totalEstimate?: string })?.totalEstimate ?? 0);
+  }
+  async TotalTimeOfCompletedTasks(): Promise<number> {
+    const raw = await this.taskRepo
+      .createQueryBuilder('t')
+      .select('SUM(t.estimate_minutes)', 'totalEstimate')
+      .where('t.status = :status', { status: TaskStatus.COMPLETED })
+      .andWhere('t.deleted_at IS NULL')
+      .getRawOne();
+    return Number((raw as { totalEstimate?: string })?.totalEstimate ?? 0);
+  }
+
+  // task completed time, all tasks estimate time, completed percentage for graph in worklog
+
+  async CompletedTimeOfTaskAndEstimateTotalTime() {
+    const [completedRaw, allRaw] = await Promise.all([
+      this.taskRepo
+        .createQueryBuilder('t')
+        .select('SUM(t.estimate_minutes)', 'totalEstimate')
+        .where('t.status = :status', { status: TaskStatus.COMPLETED })
+        .andWhere('t.deleted_at IS NULL')
+        .getRawOne(),
+
+      this.taskRepo
+        .createQueryBuilder('t')
+        .select('SUM(t.estimate_minutes)', 'totalEstimate')
+        .where('t.deleted_at IS NULL')
+        .getRawOne(),
+    ]);
+
+    const completedTasksTime = Number(
+      (completedRaw as { totalEstimate?: string })?.totalEstimate ?? 0,
+    );
+    const allTasksEstimate = Number(
+      (allRaw as { totalEstimate?: string })?.totalEstimate ?? 0,
+    );
+
+    const completedPercentage =
+      allTasksEstimate > 0 ? (completedTasksTime / allTasksEstimate) * 100 : 0;
+
+    return {
+      completedTasksTime,
+      allTasksEstimate,
+      completedPercentage: Number(completedPercentage.toFixed(2)), // rounded to 2 decimals
+    };
+  }
 }
