@@ -38,13 +38,30 @@ export class WorkLogService {
   async getAllProjectsWorkingDays() {
     const projects = await this.projectRepository.find();
     const today = new Date();
-    return projects.map((project) => ({
-      projectId: project.project_id,
-      projectName: project.title,
-      createdAt: project.created_at,
-      workingDays: calculateWorkingDays(project.created_at, today),
-    }));
+
+    return projects.map((project) => {
+      const createdAt = new Date(project.created_at);
+      const endDate = project.end_date ? new Date(project.end_date) : today; // use real end date if available
+
+      const totalDays = calculateWorkingDays(createdAt, endDate);
+      const workingDays = calculateWorkingDays(createdAt, today);
+
+      // Prevent divide-by-zero
+      const progressPercentage =
+        totalDays > 0 ? Math.min((workingDays / totalDays) * 100, 100) : 0;
+
+      return {
+        projectId: project.project_id,
+        projectName: project.title,
+        createdAt: project.created_at,
+        endDate: project.end_date ?? null,
+        workingDays,
+        totalDays,
+        progressPercentage: Number(progressPercentage.toFixed(2)), // round to 2 decimals
+      };
+    });
   }
+
   async getPerformance(startDate: string, endDate: string) {
     // 1. Fetch achieved projects grouped by month
     const achieved = await this.projectRepository
