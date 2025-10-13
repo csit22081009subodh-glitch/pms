@@ -23,4 +23,11 @@ export class WorkLogController {
   ) {
     return this.workLogService.getPerformance(startDate, endDate);
   }
+
+  @Get('/user/performance/:userId')
+  async getUserPerformance(@Param('userId') userId: string) {
+    return this.workLogService.CompletedTimeOfTaskAndEstimateTotalTimeByUser(
+      userId,
+    );
+  }
 }
