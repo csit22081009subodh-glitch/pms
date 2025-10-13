@@ -1,4 +1,4 @@
-import { Entity, PrimaryGeneratedColumn, Column } from 'typeorm';
+import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
 
 @Entity({ name: 'project_targets' })
 export class ProjectTarget {
@@ -6,7 +6,7 @@ export class ProjectTarget {
   id: string;
 
   @Column({ type: 'date' })
-  month: Date; // e.g., 2022-01-01 to represent January 2022
+  month: Date;
 
   @Column({ type: 'int' })
   target_count: number;
