@@ -11,7 +11,7 @@ import { PaginationProvider } from 'src/common/pagination/service/pagination.pro
 import { Project } from 'src/projects/entities/project.entity';
 import { User } from 'src/user/entities/user.entity';
 import { Worklog } from 'src/worklogs/entities/worklog.entity';
-import { Between, IsNull, Not, Repository } from 'typeorm';
+import { IsNull, Repository } from 'typeorm';
 import { AssignTaskDto } from './dto/assign-task.dto';
 import { ChangeStatusDto } from './dto/change-status.dto';
 import { CreateTaskDto } from './dto/create-task.dto';

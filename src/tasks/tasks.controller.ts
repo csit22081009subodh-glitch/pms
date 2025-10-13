@@ -10,7 +10,12 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import { GetUser } from 'src/auth/decorators/getuser.decorator';
 import { Roles } from 'src/auth/decorators/roles.decorators';
 import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
@@ -38,11 +43,13 @@ export class TasksController {
   constructor(private readonly tasksService: TasksService) {}
 
   @Get('all-tasks')
+  @ApiOperation({ summary: 'Get all tasks' })
   async findAllTasks(): Promise<Task[]> {
     return this.tasksService.findAllTasks();
   }
   // Create task (ADMIN only)
   @Post()
+  @ApiOperation({ summary: 'Create Task by Admin' })
   @UseGuards(RolesGuard)
   @Roles(Role.ADMIN)
   async create(@Body() dto: CreateTaskDto, @GetUser() user: JwtUser) {
@@ -51,6 +58,7 @@ export class TasksController {
 
   // List tasks by project
   @Get('project/:projectId')
+  @ApiOperation({ summary: 'Get task by project id' })
   findByProject(
     @Param('projectId', new ParseUUIDPipe()) projectId: string,
     @Query() dto: PaginationQueryDto,
@@ -67,6 +75,7 @@ export class TasksController {
 
   // Deleted tasks for a project (ADMIN)
   @UseGuards(RolesGuard)
+  @ApiOperation({ summary: 'Get Deleted tasks for a project (ADMIN)' })
   @Roles(Role.ADMIN)
   @Get('project/:projectId/trash')
   findDeletedByProject(
@@ -77,12 +86,14 @@ export class TasksController {
 
   // Tasks assigned to current user
   @Get('my')
+  @ApiOperation({ summary: 'Get my tasks' })
   findMyTasks(@GetUser() user: JwtUser, @Query() dto: PaginationQueryDto) {
     return this.tasksService.findAllByUser(user.user_id, dto);
   }
 
   // Task time spent
   @Get(':taskId/time-spent')
+  @ApiOperation({ summary: 'Get time spent in task' })
   timeSpent(@Param('taskId', new ParseUUIDPipe()) taskId: string) {
     return this.tasksService.getTimeSpentForTask(taskId);
   }
@@ -94,6 +105,7 @@ export class TasksController {
   // }
 
   @Get(':taskId')
+  @ApiOperation({ summary: 'Get task by task id' })
   @ApiOkResponse({
     type: TaskResponseDto,
     description: 'Task with project, assignee (with role), subtasks',
@@ -106,6 +118,7 @@ export class TasksController {
 
   // Update task (ADMIN)
   @UseGuards(RolesGuard)
+  @ApiOperation({ summary: 'Update task by Admin' })
   @Roles(Role.ADMIN)
   @Patch(':taskId')
   update(
@@ -117,6 +130,7 @@ export class TasksController {
 
   // Assign task (ADMIN)
   @UseGuards(RolesGuard)
+  @ApiOperation({ summary: 'Assign task (ADMIN)' })
   @Roles(Role.ADMIN)
   @Patch(':taskId/assign')
   assign(
@@ -127,6 +141,9 @@ export class TasksController {
   }
 
   // Change status (allowed for assigned user or admin)
+  @ApiOperation({
+    summary: 'Change status (allowed for assigned user or admin)',
+  })
   @Patch(':taskId/status')
   changeStatus(
     @Param('taskId', new ParseUUIDPipe()) taskId: string,
@@ -141,6 +158,9 @@ export class TasksController {
 
   // Soft delete (ADMIN)
   @UseGuards(RolesGuard)
+  @ApiOperation({
+    summary: 'Soft delete Admin',
+  })
   @Roles(Role.ADMIN)
   @Delete(':taskId')
   softDelete(@Param('taskId', new ParseUUIDPipe()) taskId: string) {
@@ -149,6 +169,9 @@ export class TasksController {
 
   // Restore (ADMIN)
   @UseGuards(RolesGuard)
+  @ApiOperation({
+    summary: 'Restore (ADMIN)',
+  })
   @Roles(Role.ADMIN)
   @Patch(':taskId/restore')
   restore(@Param('taskId', new ParseUUIDPipe()) taskId: string) {
@@ -157,6 +180,9 @@ export class TasksController {
 
   // Hard delete (ADMIN)
   @UseGuards(RolesGuard)
+  @ApiOperation({
+    summary: 'Hard delete (ADMIN)',
+  })
   @Roles(Role.ADMIN)
   @Delete(':taskId/hard')
   hardDelete(@Param('taskId', new ParseUUIDPipe()) taskId: string) {
@@ -173,6 +199,10 @@ export class TasksController {
   // }
 
   // all task status count such as task completed and total estimate time
+  @ApiOperation({
+    summary:
+      'all task status count such as task completed and total estimate time',
+  })
   @Get('all/status-count')
   async getStatusCount() {
     return this.tasksService.CompletedTimeOfTaskAndEstimateTotalTime();
