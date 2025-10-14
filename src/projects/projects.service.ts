@@ -247,15 +247,35 @@ export class ProjectsService {
 
     const saved = await this.projects.save(existing);
 
-    // 🔹 Replace members if provided
+    //Replace members if provided
     if (dto.members) {
-      const currentMemberIds = existing.members.map((m) => m.user.user_id);
+      //skiping deleted user safly
+      const filteredMembers: ProjectMemberInputDto[] = [];
+      for (const m of dto.members) {
+        const hasMembership = await this.projectMembers.findOne({
+          where: { project_id: saved.project_id, user_id: m.user_id },
+        });
+        if (hasMembership) {
+          filteredMembers.push(m);
+          continue;
+        }
+        const userExists = await this.users.findOne({
+          where: { user_id: m.user_id },
+        });
+        if (userExists) filteredMembers.push(m);
+        // else: user hard-deleted → skip silently
+      }
+
+      const currentMemberIds = existing.members
+        .map((mm) => mm.user?.user_id)
+        .filter((id): id is string => !!id);
+
       const nextMemberIds = dto.members.map((m) => m.user_id);
 
       // Remove members not in the new list
       for (const userId of currentMemberIds) {
         if (!nextMemberIds.includes(userId)) {
-          await this.removeMember(saved.project_id, userId);
+          await this.removeMemberIfExists(saved.project_id, userId);
         }
       }
 
@@ -336,5 +356,19 @@ export class ProjectsService {
 
     await this.projectMembers.remove(member);
     return { message: `User ${userId} removed from project ${projectId}` };
+  }
+
+  /**
+   * SAFE REMOVE (idempotent)
+   * - Use delete() so there is no throw when row doesn't exist
+   */
+  private async removeMemberIfExists(projectId: string, userId: string) {
+    await this.projectMembers.delete({
+      project_id: projectId,
+      user_id: userId,
+    });
+    return {
+      message: `Member ${userId} removed from project ${projectId} (if existed)`,
+    };
   }
 }
