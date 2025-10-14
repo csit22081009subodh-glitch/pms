@@ -170,4 +170,10 @@ export class UserService {
   async restore(userId: string): Promise<void> {
     await this.userRepository.restore(userId);
   }
+  async allUserNotDeletedAndDeleted() {
+    return this.userRepository
+      .createQueryBuilder('user')
+      .withDeleted()
+      .getMany();
+  }
 }
