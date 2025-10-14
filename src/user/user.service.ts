@@ -103,32 +103,38 @@ export class UserService {
   async getWorkedWithMembers(userId: string) {
     if (!userId) throw new NotFoundException('User ID is required');
 
-    const userProjects = await this.projectMemberRepo.find({
-      where: { user: { user_id: userId } },
-      relations: ['project'],
-    });
+    //  Get all project memberships for this user (including deleted projects)
+    const userProjects = await this.projectMemberRepo
+      .createQueryBuilder('pm')
+      .withDeleted() // include soft-deleted memberships too
+      .innerJoinAndSelect('pm.project', 'project')
+      .where('pm.user_id = :userId', { userId })
+      .getMany();
 
-    const projectIds = userProjects.map((pm) => pm.project.project_id);
+    //  Safely get all project IDs
+    const projectIds = userProjects
+      .map((pm) => pm.project?.project_id)
+      .filter(Boolean);
 
     if (projectIds.length === 0) return [];
 
-    // Fetch members in those projects (excluding current user)
+    // Get all other members from those projects (include deleted projects)
     const workedWithMembers = await this.projectMemberRepo
       .createQueryBuilder('pm')
+      .withDeleted() // include deleted memberships
       .innerJoinAndSelect('pm.user', 'user')
       .innerJoinAndSelect('pm.project', 'project')
       .where('pm.project_id IN (:...projectIds)', { projectIds })
       .andWhere('user.user_id != :userId', { userId })
       .getMany();
 
-    // if(!workedWithMembers) throw new NotFoundException("you have not worked with any member")
-
-    // Group members by user_id and collect shared projects
+    // Group by member and collect shared projects
     const map = new Map();
 
     for (const pm of workedWithMembers) {
       const member = pm.user;
       const project = pm.project;
+      if (!member || !project) continue;
 
       if (!map.has(member.user_id)) {
         map.set(member.user_id, {
@@ -146,6 +152,7 @@ export class UserService {
         title: project.title,
         start_date: project.start_date,
         end_date: project.end_date,
+        deleted_at: project.deleted_at, //  so you know if project is archived
       });
     }
 
