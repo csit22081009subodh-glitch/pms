@@ -45,6 +45,15 @@ export class AuthService {
       throw new BadRequestException('Phone number already registered');
     // console.log(profileImage, 'profileImagefrom authservice');
 
+    const userDelete = await this.userService.findByEmailWithDeleted(
+      createUserDto.email,
+    );
+
+    if (userDelete) {
+      throw new BadRequestException(
+        'Cannot invite a deleted user enter new email or resotre the user',
+      );
+    }
     if (!profileImage) {
       throw new BadRequestException('Profile picture is required');
     }
@@ -58,16 +67,6 @@ export class AuthService {
     const token = randomBytes(32).toString('hex');
     const expires = new Date();
     expires.setHours(expires.getHours() + 1);
-
-    const userDelete = await this.userService.findByEmailWithDeleted(
-      createUserDto.email,
-    );
-
-    if (userDelete) {
-      throw new BadRequestException(
-        'Cannot invite a deleted user enter new email or resotre the user',
-      );
-    }
 
     const user = await this.userService.create({
       ...createUserDto,
@@ -164,7 +163,8 @@ export class AuthService {
   }
   //reset password
   async resetPassword(token: string, newPassword: string) {
-    const user = await this.userService.findByPasswordResetToken(token);
+    const user = await this.userService.findForPasswordResetToken(token);
+    // console.log(user);
 
     if (
       !user ||
@@ -230,7 +230,7 @@ export class AuthService {
 
   //logout
   logout(userId: string) {
-    console.log(userId);
+    // console.log(userId);
     return { message: 'User logged out successfully' };
   }
 

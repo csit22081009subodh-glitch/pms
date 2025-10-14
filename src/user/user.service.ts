@@ -52,6 +52,12 @@ export class UserService {
     });
   }
 
+  async findForPasswordResetToken(token: string) {
+    return this.userRepository.findOne({
+      where: { passwordResetToken: token, isActive: true },
+    });
+  }
+
   //find by number
   async findByNumber(phone: string): Promise<User | null> {
     return this.userRepository.findOne({ where: { phone } });
