@@ -67,4 +67,9 @@ export class UserController {
   getUsersWorkedWith(@Param('id') id: string): Promise<User[]> {
     return this.userService.getWorkedWithMembers(id);
   }
+
+  @Get('list/all-with-deleted')
+  allUserNotDeletedAndDeleted(): Promise<User[]> {
+    return this.userService.allUserNotDeletedAndDeleted();
+  }
 }
