@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsEmail,
+  IsLowercase,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -39,6 +40,7 @@ export class CreateUserDto {
   })
   @IsEmail()
   @IsNotEmpty()
+  @IsLowercase()
   @MaxLength(255)
   email: string;
 

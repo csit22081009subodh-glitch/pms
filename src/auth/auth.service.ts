@@ -36,37 +36,38 @@ export class AuthService {
     createUserDto: CreateUserDto,
     profileImage: Express.Multer.File,
   ) {
-    const existing = await this.userService.findByEmail(createUserDto.email);
+    if (!profileImage)
+      throw new BadRequestException('Profile picture is required');
+
+    createUserDto.email = createUserDto.email.trim().toLowerCase();
+    if (createUserDto.phone) createUserDto.phone = createUserDto.phone.trim();
+
+    // Run DB checks concurrently → O(1) latency instead of sequential waits
+    const [existing, existingNumber, deletedUser] = await Promise.all([
+      this.userService.findByEmail(createUserDto.email),
+      this.userService.findByNumber(createUserDto.phone),
+      this.userService.findByEmailWithDeleted(createUserDto.email),
+    ]);
+
     if (existing) throw new BadRequestException('Email already registered');
-    const existingNumber = await this.userService.findByNumber(
-      createUserDto.phone,
-    );
     if (existingNumber)
       throw new BadRequestException('Phone number already registered');
-    // console.log(profileImage, 'profileImagefrom authservice');
-
-    const userDelete = await this.userService.findByEmailWithDeleted(
-      createUserDto.email,
-    );
-
-    if (userDelete) {
+    if (deletedUser)
       throw new BadRequestException(
-        'Cannot invite a deleted user enter new email or resotre the user',
+        'Cannot invite a deleted user. Use a new email or restore the user.',
       );
-    }
-    if (!profileImage) {
-      throw new BadRequestException('Profile picture is required');
-    }
-    // console.log(createUserDto.profileImage.path);
-    const result = await this.cloudinaryService.uploadFile(profileImage, {
-      folder: '',
-      resource_type: 'image',
-    });
-    const imageUrl = result.secure_url;
 
-    const token = randomBytes(32).toString('hex');
-    const expires = new Date();
-    expires.setHours(expires.getHours() + 1);
+    // Cloudinary upload (I/O) → can run in parallel with token generation
+    const [uploadResult, tokenData] = await Promise.all([
+      this.cloudinaryService.uploadFile(profileImage, {
+        folder: 'profiles',
+        resource_type: 'image',
+      }),
+      this.generateResetToken(1), // reusable util function
+    ]);
+
+    const { token, expires } = tokenData;
+    const imageUrl = uploadResult.secure_url;
 
     const user = await this.userService.create({
       ...createUserDto,
@@ -84,13 +85,20 @@ export class AuthService {
     return { message: 'User registered and invite email sent' };
   }
 
+  // Extracted into its own algorithmic function
+  private async generateResetToken(expiryHours: number) {
+    const token = randomBytes(32).toString('hex');
+    const expires = new Date(Date.now() + expiryHours * 60 * 60 * 1000);
+    return { token, expires };
+  }
+
   private async sendInviteEmail(email: string, token: string) {
     const url = `${FRONTEND_URL}/create-password?token=${token}`;
 
     await this.mailerService.sendMail({
       to: email,
       subject: 'You are invited - Set your password',
-      template: 'invite', // no './'
+      template: 'invite',
       context: { url },
     });
   }
