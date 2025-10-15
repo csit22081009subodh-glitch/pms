@@ -26,7 +26,7 @@ type JwtUser = { user_id: string; role: Role };
 type WithProjectRoles = { project_roles?: string | string[] | null };
 
 //for project and issue in dashboard
-type ProjectSummary = Project & { issue_count: number };
+type ProjectWithIssues = Project & { issue_count: number };
 /**
  * normalizeProjectRoles
  * ---------------------
@@ -79,15 +79,59 @@ export class ProjectsService {
    * -------
    * Any authenticated user can view all non-archived (soft-not-deleted) projects.
    */
-  async findAll(dto: PaginationQueryDto): Promise<Paginated<Project>> {
+  async findAll(
+    dto: PaginationQueryDto,
+  ): Promise<Paginated<ProjectWithIssues>> {
     const qb = this.projects
       .createQueryBuilder('p')
+      .select('p') // hydrate full Project entity
       .leftJoinAndSelect('p.owner', 'owner')
       .leftJoinAndSelect('p.members', 'members')
       .leftJoinAndSelect('members.user', 'memberUser')
-      .where('p.deleted_at IS NULL');
+      .where('p.deleted_at IS NULL')
+      .addSelect(
+        (sq) =>
+          sq
+            .subQuery()
+            .select('COUNT(c.comment_id)') // no alias here
+            .from('comments', 'c')
+            .innerJoin(
+              'subtasks',
+              's',
+              `s.subtask_id = c.subtask_id
+             AND s.deleted_at IS NULL
+             AND s.is_available = TRUE`,
+            )
+            .innerJoin(
+              'tasks',
+              't',
+              `t.task_id = s.task_id
+             AND t.deleted_at IS NULL
+             AND t.is_available = TRUE`,
+            )
+            .where(
+              `c.deleted_at IS NULL
+             AND c.is_available = TRUE
+             AND t.project_id = p.project_id`,
+            ),
+        'issue_count', // alias is here
+      );
 
-    return this.pagination.paginate(dto, { qb });
+    const page = await this.pagination.paginateWithRawMerge<
+      Project,
+      'issue_count'
+    >(dto, { qb, mergeKeys: ['issue_count'] as const });
+
+    // normalize to number
+    const normalized = page.data.map((proj) => ({
+      ...proj,
+      issue_count:
+        typeof proj.issue_count === 'number'
+          ? proj.issue_count
+          : Number(proj.issue_count ?? 0),
+    }));
+
+    return { ...page, data: normalized };
   }
 
   /**
@@ -376,7 +420,7 @@ export class ProjectsService {
 
   async findAllSummary(
     dto: PaginationQueryDto,
-  ): Promise<Paginated<ProjectSummary>> {
+  ): Promise<Paginated<ProjectWithIssues>> {
     const qb = this.projects
       .createQueryBuilder('p')
       .where('p.deleted_at IS NULL')
