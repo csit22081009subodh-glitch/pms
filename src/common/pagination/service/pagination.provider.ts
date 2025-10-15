@@ -156,6 +156,38 @@ export class PaginationProvider {
     return pick.length ? pick : [`${alias}`];
   }
 
+  // ↓ Inside class PaginationProvider { ... }
+
+  private pkToString(val: unknown): string | null {
+    if (val == null) return null; // null/undefined
+
+    switch (typeof val) {
+      case 'string':
+      case 'number':
+      case 'bigint':
+        return String(val);
+      default:
+        break;
+    }
+
+    if (val instanceof Date) return val.toISOString();
+
+    // Respect custom toString if it isn't Object.prototype.toString
+    const maybeObj = val as { toString?: () => string } | null;
+    if (
+      maybeObj &&
+      typeof maybeObj.toString === 'function' &&
+      maybeObj.toString !== Object.prototype.toString
+    ) {
+      const s = maybeObj.toString();
+      if (typeof s === 'string' && s !== '[object Object]') return s;
+    }
+
+    throw new Error(
+      `Unsupported primary key type: ${Object.prototype.toString.call(val)}`,
+    );
+  }
+
   async paginateWithRawMerge<T extends ObjectLiteral, K extends string>(
     dto: PaginationQueryDto,
     opts: PaginateOptions<T> & { mergeKeys: readonly K[] },
@@ -188,16 +220,18 @@ export class PaginationProvider {
     // Search
     this.applySearch(qb, dto.q, opts.search);
 
-    const alias = qb.expressionMap.mainAlias!.name;
-    qb.addOrderBy(`${alias}.created_at`, dto.order ?? 'DESC', 'NULLS LAST');
+    const mainAlias = qb.expressionMap.mainAlias!;
+    const aliasName = mainAlias.name;
+    const pkProp = mainAlias.metadata.primaryColumns[0].propertyPath;
 
-    // Total count
-    const pkCol =
-      qb.expressionMap.mainAlias!.metadata.primaryColumns[0].propertyPath;
+    // Ordering
+    qb.addOrderBy(`${aliasName}.created_at`, dto.order ?? 'DESC', 'NULLS LAST');
+
+    // Total count (distinct PK)
     const countQb = qb.clone();
     countQb.skip(undefined).take(undefined);
     countQb.expressionMap.orderBys = {};
-    countQb.select(`COUNT(DISTINCT ${alias}.${pkCol})`, 'total');
+    countQb.select(`COUNT(DISTINCT ${aliasName}.${pkProp})`, 'total');
     const rawTotal = await countQb.getRawOne<{ total: string }>();
     const totalItem = Number(rawTotal?.total ?? 0);
 
@@ -205,49 +239,61 @@ export class PaginationProvider {
     qb.skip(offset).take(limit);
     const { raw, entities } = await qb.getRawAndEntities();
 
-    // Merge requested raw columns into entities by index (type-safe)
+    // Robust merge by PRIMARY KEY (not by index)
+    const pkDbName = mainAlias.metadata.primaryColumns[0].databaseName;
+    const pkRawKey = `${aliasName}_${pkDbName}`; // e.g., "p_project_id"
+
+    const extrasByPk = new Map<
+      string,
+      Record<string, number | string | null>
+    >();
+
+    for (const row of raw as ReadonlyArray<Record<string, unknown>>) {
+      const pkStr = this.pkToString(row[pkRawKey]);
+      if (!pkStr) continue;
+
+      const stash: Record<string, number | string | null> =
+        extrasByPk.get(pkStr) ?? {};
+
+      for (const key of opts.mergeKeys) {
+        const candidate = row[key] ?? row[`${key}`] ?? null;
+
+        let value: number | string | null = null;
+        if (typeof candidate === 'number') value = candidate;
+        else if (typeof candidate === 'string')
+          value = /^\d+$/.test(candidate) ? Number(candidate) : candidate;
+        else value = null;
+
+        stash[key] = value;
+      }
+
+      extrasByPk.set(pkStr, stash);
+    }
+
     const merged: Array<T & Partial<Record<K, number | string | null>>> =
-      entities.map((ent, i) => {
-        const r = (raw[i] ?? {}) as Record<string, unknown>;
-
-        const extra = Object.create(null) as Partial<
-          Record<K, number | string | null>
-        >;
-
-        for (const k of opts.mergeKeys) {
-          const candidate = r[k] ?? r[`${k}`] ?? null;
-
-          let value: number | string | null = null;
-          if (typeof candidate === 'number') {
-            value = candidate;
-          } else if (typeof candidate === 'string') {
-            // numeric strings → number
-            value = /^\d+$/.test(candidate) ? Number(candidate) : candidate;
-          } else if (candidate == null) {
-            value = null;
-          }
-          extra[k] = value;
-        }
-
-        // Create a new object (don’t mutate entity)
-        const mergedItem = { ...(ent as object), ...extra } as T &
+      entities.map((ent) => {
+        const pkStr = this.pkToString(
+          (ent as unknown as Record<string, unknown>)[pkProp],
+        );
+        const extra = (pkStr ? extrasByPk.get(pkStr) : undefined) ?? {};
+        return { ...(ent as object), ...extra } as T &
           Partial<Record<K, number | string | null>>;
-        return mergedItem;
       });
 
+    // Meta/links
     const totalPage = Math.max(1, Math.ceil(totalItem / limit));
     const hasNextPage = page < totalPage;
     const hasPreviousPage = page > 1;
 
-    // Links
     const baseURL = `${this.request.protocol}://${this.request.headers.host}/`;
     const url = new URL(this.request.url, baseURL);
     url.searchParams.set('limit', String(limit));
     url.searchParams.set('page', String(page));
+
     const mkLink = (p: number): string => {
-      const clone = new URL(url.toString());
-      clone.searchParams.set('page', String(p));
-      return `${clone.origin}${clone.pathname}?${clone.searchParams.toString()}`;
+      const u = new URL(url.toString());
+      u.searchParams.set('page', String(p));
+      return `${u.origin}${u.pathname}?${u.searchParams.toString()}`;
     };
 
     return {
