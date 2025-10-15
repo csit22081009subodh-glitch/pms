@@ -50,6 +50,13 @@ export class ProjectsController {
     return this.projectsService.findAll(dto);
   }
 
+  @ApiOperation({
+    summary: 'Get summary of all project and issue for dashboard',
+  })
+  @Get('summary')
+  findAllSummary(@Query() dto: PaginationQueryDto) {
+    return this.projectsService.findAllSummary(dto);
+  }
   /** Get one project (all authenticated users) */
   @Get(':id')
   @ApiOperation({ summary: 'Get a project by ID' })

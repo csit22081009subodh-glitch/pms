@@ -25,6 +25,8 @@ type JwtUser = { user_id: string; role: Role };
 /** Allow DTOs to optionally carry project_roles in either string or string[] form */
 type WithProjectRoles = { project_roles?: string | string[] | null };
 
+//for project and issue in dashboard
+type ProjectSummary = Project & { issue_count: number };
 /**
  * normalizeProjectRoles
  * ---------------------
@@ -370,5 +372,57 @@ export class ProjectsService {
     return {
       message: `Member ${userId} removed from project ${projectId} (if existed)`,
     };
+  }
+
+  async findAllSummary(
+    dto: PaginationQueryDto,
+  ): Promise<Paginated<ProjectSummary>> {
+    const qb = this.projects
+      .createQueryBuilder('p')
+      .where('p.deleted_at IS NULL')
+      .select('p') // keep full entity selection
+      .addSelect(
+        (sq) =>
+          sq
+            .subQuery()
+            .select('COUNT(c.comment_id)') // no alias here
+            .from('comments', 'c')
+            .innerJoin(
+              'subtasks',
+              's',
+              `s.subtask_id = c.subtask_id
+             AND s.deleted_at IS NULL
+             AND s.is_available = TRUE`,
+            )
+            .innerJoin(
+              'tasks',
+              't',
+              `t.task_id = s.task_id
+             AND t.deleted_at IS NULL
+             AND t.is_available = TRUE`,
+            )
+            .where(
+              `c.deleted_at IS NULL
+             AND c.is_available = TRUE
+             AND t.project_id = p.project_id`,
+            ),
+        'issue_count', // alias is provided here
+      );
+
+    const page = await this.pagination.paginateWithRawMerge<
+      Project,
+      'issue_count'
+    >(dto, { qb, mergeKeys: ['issue_count'] as const });
+
+    // normalize to number
+    const normalized = page.data.map((p) => ({
+      ...p,
+      issue_count:
+        typeof p.issue_count === 'number'
+          ? p.issue_count
+          : Number(p.issue_count ?? 0),
+    }));
+
+    return { ...page, data: normalized };
   }
 }
