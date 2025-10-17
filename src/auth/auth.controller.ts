@@ -12,6 +12,7 @@ import {
   ApiBearerAuth,
   ApiBody,
   ApiConsumes,
+  ApiOperation,
   ApiProperty,
   ApiTags,
 } from '@nestjs/swagger';
@@ -38,6 +39,7 @@ export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @Post('register-user')
+  @ApiOperation({ summary: 'Register a new user by Admin' })
   @UseInterceptors(FileInterceptor('profileImage'))
   @ApiConsumes('multipart/form-data')
   @UseGuards(JwtAuthGuard, RolesGuard)
@@ -67,11 +69,13 @@ export class AuthController {
   }
 
   @Post('create-password')
+  @ApiOperation({ summary: 'Create password for the first time' })
   async createPassword(@Body() createpassworddto: CreatePasswordDto) {
     return this.authService.createPassword(createpassworddto);
   }
 
   @Post('login')
+  @ApiOperation({ summary: 'User login' })
   async login(@Body() loginDto: LoginDto) {
     return this.authService.login(loginDto);
   }
@@ -85,17 +89,20 @@ export class AuthController {
   }
 
   @Post('forgot-password')
+  @ApiOperation({ summary: 'Forgot password' })
   async forgotPassword(@Body() forgetpassworddto: ForgetPasswordDto) {
     return this.authService.forgotPassword(forgetpassworddto.email);
   }
 
   @Post('reset-password')
+  @ApiOperation({ summary: 'Reset password' })
   async resetPassword(@Body() resetpassworddto: ResetPasswordDto) {
     const { passwordResetToken, newPassword } = resetpassworddto as any;
     return this.authService.resetPassword(passwordResetToken, newPassword);
   }
 
   @Post('change-password')
+  @ApiOperation({ summary: 'Change password' })
   async chagePassword(@Body() changePasswordDto: ChangePasswordDto) {
     return this.authService.changePassword(changePasswordDto);
   }
@@ -105,6 +112,7 @@ export class AuthController {
   @ApiBearerAuth()
   @ApiProperty({ example: { email: 'hello@gmail.com' } })
   @Post('restore-user')
+  @ApiOperation({ summary: 'Restore a soft-deleted user (Admin only)' })
   async restoreUser(@Body() restoreUserDto: RestoreUserDto) {
     return this.authService.restoreUser(restoreUserDto.email);
   }

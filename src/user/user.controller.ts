@@ -28,12 +28,14 @@ export class UserController {
   @Roles(Role.ADMIN)
   @ApiBearerAuth()
   @Get('admin/users')
+  @ApiOperation({ summary: 'Get all users (Admin only)' })
   findAll() {
     return this.userService.findAll();
   }
 
   @Patch(':id')
-  update(
+  @ApiOperation({ summary: 'Update user details' })
+  async update(
     @Param('id', new ParseUUIDPipe({ errorHttpStatusCode: 400 })) id: string,
     @Body() updateUserDto: UpdateUserDto,
   ) {
@@ -46,12 +48,14 @@ export class UserController {
   @Roles(Role.ADMIN)
   @ApiBearerAuth()
   @Delete('admin/:id')
+  @ApiOperation({ summary: 'Delete a user (Admin only)' })
   async remove(@Param('id') id: string) {
     return this.userService.remove(id);
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
+  @ApiOperation({ summary: 'Get user by ID' })
+  async findOne(@Param('id') id: string) {
     return this.userService.findById(id);
   }
 
@@ -63,13 +67,18 @@ export class UserController {
   findPaginated(@Query() dto: PaginationQueryDto): Promise<Paginated<User>> {
     return this.userService.findPaginated(dto);
   }
+
   @Get('worked-with/:id')
-  getUsersWorkedWith(@Param('id') id: string): Promise<User[]> {
+  @ApiOperation({
+    summary: 'Get users who have worked with the specified user',
+  })
+  async getUsersWorkedWith(@Param('id') id: string): Promise<User[]> {
     return this.userService.getWorkedWithMembers(id);
   }
 
   @Get('list/all-with-deleted')
-  allUserNotDeletedAndDeleted(): Promise<User[]> {
+  @ApiOperation({ summary: 'Get all users including deleted ones' })
+  async allUserNotDeletedAndDeleted(): Promise<User[]> {
     return this.userService.allUserNotDeletedAndDeleted();
   }
 }
