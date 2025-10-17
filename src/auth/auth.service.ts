@@ -18,6 +18,7 @@ import { UserService } from 'src/user/user.service';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { CreatePasswordDto } from './dto/create-password.dto';
 import { LoginDto } from './dto/login-dto';
+import { UserStatusChangeDto } from 'src/user/dto/user.status-change.dto';
 
 dotenv.config();
 const FRONTEND_URL = process.env.FRONTEND_URL;
@@ -249,5 +250,11 @@ export class AuthService {
     if (!user.deletedAt) throw new BadRequestException('User is not deleted');
     await this.userService.restore(user.user_id);
     return { message: 'User restored successfully' };
+  }
+
+  async changeUserStatus(
+    userStatusChangedto: UserStatusChangeDto,
+  ): Promise<User> {
+    return this.userService.changeStatus(userStatusChangedto);
   }
 }
