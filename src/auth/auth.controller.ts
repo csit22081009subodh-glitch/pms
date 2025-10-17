@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Patch,
   Post,
   Req,
   UploadedFile,
@@ -29,6 +30,7 @@ import { ResetPasswordDto } from './dto/reset-password.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { RestoreUserDto } from './dto/restore.user.dto';
+import { UserStatusChangeDto } from 'src/user/dto/user.status-change.dto';
 
 @ApiTags('Auth')
 @Controller('auth')
@@ -106,4 +108,14 @@ export class AuthController {
   async restoreUser(@Body() restoreUserDto: RestoreUserDto) {
     return this.authService.restoreUser(restoreUserDto.email);
   }
+
+  //todo: change user status active/inactive for any future use already it is ready
+
+  // @Patch('admin/change/user-status')
+  // @UseGuards(JwtAuthGuard, RolesGuard)
+  // @Roles(Role.ADMIN)
+  // @ApiBearerAuth()
+  // async changeUserStatus(@Body() userStatusChangedto: UserStatusChangeDto) {
+  //   return this.authService.changeUserStatus(userStatusChangedto);
+  // }
 }

@@ -7,6 +7,7 @@ import { Repository } from 'typeorm';
 import { User } from './entities/user.entity';
 import { Project } from 'src/projects/entities/project.entity';
 import { ProjectMember } from 'src/projects/entities/project-member.entity';
+import { UserStatusChangeDto } from './dto/user.status-change.dto';
 
 @Injectable()
 export class UserService {
@@ -182,5 +183,15 @@ export class UserService {
       .createQueryBuilder('user')
       .withDeleted()
       .getMany();
+  }
+
+  async changeStatus(userStatuschangedto: UserStatusChangeDto): Promise<User> {
+    const { userId, isActive } = userStatuschangedto;
+    const user = await this.userRepository.findOne({
+      where: { user_id: userId },
+    });
+    if (!user) throw new NotFoundException('User not found');
+    user.isActive = isActive;
+    return this.userRepository.save(user);
   }
 }
