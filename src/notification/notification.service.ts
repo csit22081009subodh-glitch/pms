@@ -21,7 +21,6 @@ export class NotificationService {
     this.notificationGateway.sendNotification(user.user_id, message);
     return notification;
   }
-  //todo: mark as read all
 
   async markAsRead(notificationId: string) {
     await this.notificationRepo.update(notificationId, { isRead: true });
